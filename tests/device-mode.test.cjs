@@ -21,3 +21,10 @@ test("explicit URL mode overrides automatic detection",()=>{
   assert.equal(detect({search:"?mode=console",userAgent:"iPhone",screenWidth:390,screenHeight:844}).mode,"console");
   assert.equal(detect({search:"?mode=controller",userAgent:"Windows",screenWidth:1920,screenHeight:1080}).mode,"controller");
 });
+
+test("the PeerJS event bridge renders welcome and room state",()=>{
+  const html=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
+  assert.match(html,/function deliver\(m\)\s*\{[\s\S]*?m\.type===\"welcome\"&&m\.room\)[^}]*render\(m\.room\)/);
+  assert.match(html,/m\.type===\"room_state\"\)\{render\(m\);return\}/);
+  assert.doesNotMatch(html,/function deliver\(m\)\{if\(ws\?\.onmessage\)/);
+});
