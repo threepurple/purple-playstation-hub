@@ -1,0 +1,77 @@
+import asyncio
+import json
+import unittest
+from contextlib import ExitStack, contextmanager
+from urllib.parse import quote
+
+import websockets
+from fastapi.testclient import TestClient
+
+from server import app
+
+
+class WebSocketSmokeTests(unittest.TestCase):
+    def test_real_room_flow_and_host_permissions(self):
+        with TestClient(app) as client:
+            created = client.post("/api/rooms", json={"name": "Console"})
+            self.assertEqual(created.status_code, 200)
+            data = created.json()
+            code, key = data["code"], data["host_key"]
+            qr = client.get(f"/api/rooms/{code}/qr.png")
+            self.assertEqual(qr.status_code, 200)
+            self.assertTrue(qr.content.startswith(b"\x89PNG\r\n\x1a\n"))
+            host_url = f"ws://testserver/ws/{code}"
+            controller_url = f"ws://testserver/ws/{code}"
+            with client.websocket_connect(host_url) as host:
+                host.send_json({"type": "claim_host", "name": "Console", "key": key})
+                host_welcome = host.receive_json()
+                self.assertEqual(host_welcome["player_number"], 1)
+                host.receive_json()  # initial room state
+                with client.websocket_connect(controller_url) as controller:
+                    controller.send_json({"type": "join", "name": "Phone"})
+                    join_msg = controller.receive_json()
+                    self.assertEqual(join_msg["player_number"], 2)
+                    controller.receive_json()  # room state after joining
+                    host_state = host.receive_json()
+                    self.assertEqual(len(host_state["players"]), 2)
+                    controller.send_json({"type": "input", "buttons": ["A", "UP"], "x": 0.5, "y": -0.25})
+                    forwarded = host.receive_json()
+                    self.assertEqual(forwarded["type"], "player_input")
+                    self.assertEqual(forwarded["player_number"], 2)
+                    self.assertEqual(forwarded["buttons"], ["A", "UP"])
+                    self.assertEqual(forwarded["x"], 0.5)
+                    host.send_json({"type": "start"})
+                    self.assertEqual(host.receive_json()["code"], "UNKNOWN_MESSAGE")
+                    self.assertEqual(client.get(f"/api/rooms/{code}").json()["status"], "lobby")
+                
+                    controller.close()
+                    disconnected_state = host.receive_json()
+                    self.assertEqual(len(disconnected_state["players"]), 1)
+                    self.assertEqual(disconnected_state["host_number"], 1)
+
+    def test_eight_connections_and_ninth_rejected(self):
+        with TestClient(app) as client:
+            data = client.post("/api/rooms", json={"name": "Console"}).json()
+            code, key = data["code"], data["host_key"]
+            with ExitStack() as stack:
+                host = stack.enter_context(client.websocket_connect(f"ws://testserver/ws/{code}"))
+                host.send_json({"type": "claim_host", "name": "Console", "key": key})
+                self.assertEqual(host.receive_json()["player_number"], 1)
+                host.receive_json()
+                sockets = []
+                for i in range(2, 9):
+                    ws = stack.enter_context(client.websocket_connect(f"ws://testserver/ws/{code}"))
+                    ws.send_json({"type": "join", "name": f"P{i}"})
+                    self.assertEqual(ws.receive_json()["player_number"], i)
+                    ws.receive_json()
+                    sockets.append(ws)
+                self.assertEqual(client.get(f"/api/rooms/{code}").json()["players"].__len__(), 8)
+                with client.websocket_connect(f"ws://testserver/ws/{code}") as ninth:
+                    ninth.send_json({"type": "join", "name": "P9"})
+                    self.assertEqual(ninth.receive_json()["code"], "ROOM_FULL")
+                    with self.assertRaises(Exception):
+                        ninth.receive_text()
+
+
+if __name__ == "__main__":
+    unittest.main()
