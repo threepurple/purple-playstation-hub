@@ -7,18 +7,17 @@ Inclui salas da Etapa 1, controles mobile/layout da Etapa 2, biblioteca da Etapa
 - Python 3.11+
 - `pip install -r requirements.txt` — inclui FastAPI e `qrcode[pil]`
 - Three.js r170, distribuído como módulo local; licença MIT copiada em `static/THREE-LICENSE.txt`.
-- Não é necessário servidor pago para jogar em casa: um computador da rede pode executar o FastAPI e servir o site aos demais aparelhos. Hospedagem pública só seria necessária para partidas entre redes diferentes.
+- Para jogar em casa: um computador na mesma rede Wi‑Fi da TV e dos celulares; não exige servidor pago. O GitHub Pages público é só estático e não mantém salas multiplayer.
+- Para amigos em redes diferentes seria preciso implantar um backend público; isso é opcional e não foi configurado.
 
-## Executar localmente
+## Jogar em casa pela rede Wi‑Fi
 
-```bash
-python -m venv .venv
-. .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-pip install -r requirements.txt
-uvicorn server:app --host 0.0.0.0 --port 8000
-```
+1. No computador ligado à TV, instale Python 3 e execute `start-lan.bat` (Windows) ou `sh start-lan.sh` (Linux/macOS). Eles instalam as dependências necessárias e iniciam o FastAPI; mantenha o terminal aberto.
+2. O terminal informa o endereço local do computador, por exemplo `http://192.168.1.50:8000`. Se o firewall perguntar, permita conexões na rede privada.
+3. Abra **esse mesmo endereço local** na TV/computador e em todos os celulares, todos no mesmo Wi‑Fi. Não use `localhost` nos celulares. No console, toque **Entrar como console**. Nos celulares, toque **Controle**; eles buscam a sala automaticamente.
+4. Se a busca não encontrar a sala, recarregue a página pelo endereço local. QR/link na tela do console são uma alternativa direta.
 
-Execute o servidor no computador conectado à TV, usando `--host 0.0.0.0`. Descubra o IP local desse computador (por exemplo, `192.168.1.50`) e abra `http://IP-DO-COMPUTADOR:8000` tanto na TV/computador quanto nos celulares, todos conectados ao mesmo Wi-Fi. Toque **Entrar como console** no aparelho principal e **Controle** nos celulares. O QR/link de convite precisa apontar para o IP local do computador, não para `localhost`. Permita a porta 8000 no firewall da rede privada, se solicitado. O GitHub Pages continua útil como página pública, mas não executa os endpoints do FastAPI; para o modo LAN mais simples, o FastAPI deve servir frontend e backend juntos.
+O GitHub Pages serve a página pública e a prévia 3D, mas não executa `server.py`, `/api/*` ou `/ws/*`. Para partidas na LAN, todos os aparelhos precisam acessar o endereço local do computador anfitrião.
 
 ## Protocolo
 
@@ -63,6 +62,3 @@ python -m unittest discover -s tests -v
 ```
 
 Os testes automatizados verificam alocação, credencial do host, limite de 8, desconexão/eleição, QR, catálogo, seleção de jogo, validação de regras, estado de espectador 1–4 vs 5–8, input, movimento, validação do yaw e partida. Os testes não executam WebGL no navegador. O QR usa `PUBLIC_BASE_URL` quando definido; para instância local mostra origem local, e portanto só é utilizável por dispositivos que alcançam esse host.
-## Auditoria técnica
-
-A revisão técnica de 26/12/2026 foi registrada em [AUDITORIA_PROTON.md](AUDITORIA_PROTON.md). Ela descreve o estado atual do protótipo, os bloqueadores do GitHub Pages/backend e as próximas correções recomendadas. Nesta revisão, somente a documentação foi alterada; os arquivos executáveis não foram modificados.
