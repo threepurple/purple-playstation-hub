@@ -71,7 +71,7 @@ function showRoomCode(){ $('roomCode').textContent=room;updateQR()}
 function hostRoom(){
  if(!window.Peer){$('onlineText').textContent='Falha ao carregar';toast('PeerJS não carregou. Verifique a internet.',true);return}
  if(peer)try{peer.destroy()}catch{}
- host=true;started=false;room=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+ host=true;started=false;room=String(Math.floor(100000+Math.random()*900000));
  $('onlineText').textContent='Conectando';$('startBtn').disabled=true;$('startBtn').textContent='CONECTANDO...';showRoomCode();
  peer=new Peer('pph-'+room,{config:ICE});
  peer.on('open',()=>{players=[{number:1,name:'PLAYER 1',connected:true}];renderPlayers();$('onlineText').textContent='Online';$('startBtn').disabled=false;$('startBtn').textContent='▶  INICIAR';toast('Sala criada! Escaneie o QR Code para conectar.')});
