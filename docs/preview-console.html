@@ -15,7 +15,7 @@
 <footer>Prévia demonstrativa com posições locais de exemplo — sem conexão, controle remoto ou gameplay online. O visual e o desempenho ainda precisam de validação em navegador e dispositivos reais.</footer>
 </main>
 <script type="module">
-await import('../static/game3d.js');
+await import('./static/game3d.js');
 const players=[1,2,3,4].map((number)=>({number,name:`PLAYER ${number}`,connected:true,position:{x:48+(number%2)*4,y:47+Math.floor((number-1)/2)*6},view_yaw:0,input:{x:0,y:0,buttons:[]}}));
 window.Purple3D.initFor('console');window.Purple3D.update(players,1);
 </script>
