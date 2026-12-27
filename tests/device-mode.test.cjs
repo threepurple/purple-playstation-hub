@@ -1,0 +1,23 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {detect}=require("../static/device-mode.js");
+
+test("mobile Android UA selects controller",()=>{
+  const r=detect({userAgent:"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36",screenWidth:412,screenHeight:915});
+  assert.equal(r.mode,"controller");
+});
+test("Android phone without Mobile token uses compact touch screen",()=>{
+  const r=detect({userAgent:"Mozilla/5.0 (Linux; Android 14; moto g86 5G) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",maxTouchPoints:5,coarsePointer:true,screenWidth:393,screenHeight:873});
+  assert.equal(r.mode,"controller");
+});
+test("Android TV with large screen remains console",()=>{
+  const r=detect({userAgent:"Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",maxTouchPoints:1,coarsePointer:true,screenWidth:1920,screenHeight:1080});
+  assert.equal(r.mode,"console");
+});
+test("desktop remains console",()=>{
+  assert.equal(detect({userAgent:"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0",screenWidth:1920,screenHeight:1080}).mode,"console");
+});
+test("explicit URL mode overrides automatic detection",()=>{
+  assert.equal(detect({search:"?mode=console",userAgent:"iPhone",screenWidth:390,screenHeight:844}).mode,"console");
+  assert.equal(detect({search:"?mode=controller",userAgent:"Windows",screenWidth:1920,screenHeight:1080}).mode,"controller");
+});
