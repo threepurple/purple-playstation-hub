@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#160923"><title>Veinha vs Bebês · Purple Racing</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui;background:#0b0710;color:#fff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#3c2054,#100b16 65%);min-height:100vh}main{max-width:1000px;margin:auto;padding:18px}.card{background:#17101f;border:1px solid #65477a;border-radius:20px;padding:20px;margin:14px 0}h1{font-size:clamp(2rem,7vw,3.8rem);line-height:1;margin:8px 0}h2{margin:0 0 10px}.muted{color:#c2b1ce}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}button,input{font:inherit}button{border:1px solid #a879d6;background:#38204c;color:white;border-radius:13px;padding:13px 18px;font-weight:850;min-height:48px;cursor:pointer}button.primary{background:linear-gradient(130deg,#9333ea,#6d28d9)}button:disabled{opacity:.4}input{background:#09060d;color:white;border:1px solid #795b8b;border-radius:12px;padding:12px;font-size:1.1rem;max-width:220px}.hidden{display:none!important}#track{width:100%;height:auto;aspect-ratio:16/9;background:#9ab66c;border-radius:16px;border:2px solid #bda4d1;display:block}.choice{flex:1;min-width:130px;min-height:110px;font-size:1.3rem}.choice.selected{outline:4px solid #f0abfc;background:#542a73}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;touch-action:none}.pedal{min-height:112px;font-size:1.2rem;background:#285b38;border-color:#8ee5a5}.pedal.brake{background:#792c39;border-color:#fca5a5}.gear{min-width:74px}.status{padding:10px;background:#261a31;border-radius:12px}.bigcode{font-size:2.5rem;font-weight:950;letter-spacing:.2em;color:#e9d5ff}.tiny{font-size:.85rem}.panel{display:grid;gap:12px}@media(max-width:600px){main{padding:10px}.card{padding:14px}.controls{gap:8px}.pedal{min-height:95px}}
+</style>
+</head>
+<body><main>
+<header><p class="muted">✦ PURPLE PLAYSTATION HUB APRESENTA</p><h1>🏁 VEINHA <span style="color:#d8b4fe">VS</span> BEBÊS</h1><p class="muted">Uma corrida maluca, sem armas. Escolha seu piloto e acelere!</p></header>
+<section id="home" class="card panel">
+<h2>Menu inicial</h2><p class="muted">Na TV, crie a sala. No celular, entre com o código da TV.</p>
+<div class="row"><button id="hostBtn" class="primary">Jogar na TV · Criar sala</button><input id="code" maxlength="6" placeholder="CÓDIGO"><button id="joinBtn">Entrar pelo celular</button></div>
+<p id="msg" class="status">Aguardando.</p><div id="roomBox" class="hidden"><span class="muted">CÓDIGO DA CORRIDA</span><div id="roomCode" class="bigcode"></div><p class="muted tiny">Deixe esta tela aberta na TV. Compartilhe o código com os celulares.</p></div>
+</section>
+<section id="pick" class="card hidden">
+<h2>Escolha seu piloto</h2><p class="muted">Quem vai dominar as pistas?</p><div class="row"><button class="choice" data-driver="veinha">👵🏻<br>VEINHA</button><button class="choice" data-driver="bebe">👶🏻<br>BEBÊ</button></div>
+<div class="row"><label><input type="checkbox" id="manual"> Câmbio manual</label><button id="start" class="primary">COMEÇAR CORRIDA!</button></div>
+</section>
+<section id="race" class="card hidden">
+<div class="row" style="justify-content:space-between"><div><h2 id="trackName">🏎️ Autódromo de Monza</h2><p class="muted tiny" id="raceInfo">Volta 1 · Preparar!</p></div><button id="changeTrack">Trocar pista</button></div>
+<canvas id="track" width="1000" height="560"></canvas><p id="raceStatus" class="status">A corrida vai começar!</p>
+<div id="phoneControls" class="hidden">
+<p class="muted tiny">Incline o celular para virar. Segure acelerador ou freio. No câmbio manual, use + e −.</p>
+<div class="controls"><button id="brake" class="pedal brake">🛑 FREIO</button><button id="gas" class="pedal">⚡ ACELERAR</button></div>
+<div class="row" style="justify-content:center;margin-top:10px"><button id="downGear" class="gear">− MARCHA</button><strong id="gear">D</strong><button id="upGear" class="gear">+ MARCHA</button><button id="tilt" class="gear">Ativar inclinação</button></div>
+</div>
+</section>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"}]};
+let peer=null,host=false,conn=null,room="",driver="",manual=false,gear=1,gas=false,brake=false,steer=0,players={},raceOn=false,trackIndex=0,orientation=0,lastTick=0,raf=0;
+const tracks=[{name:"Autódromo de Monza · fácil",points:[[.12,.55],[.2,.55],[.27,.5],[.38,.5],[.48,.53],[.62,.53],[.72,.49],[.84,.5],[.9,.55],[.88,.7],[.72,.72],[.6,.68],[.48,.7],[.34,.68],[.2,.72],[.12,.66]]},{name:"Red Bull Ring · Áustria fácil",points:[[.15,.7],[.2,.56],[.28,.43],[.4,.35],[.56,.32],[.7,.36],[.82,.46],[.86,.58],[.78,.7],[.63,.73],[.49,.65],[.36,.68],[.25,.76],[.15,.7]]}];
+const say=t=>$('msg').textContent=t;
+function show(id){['home','pick','race'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function randomCode(){let s='';const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function send(m){if(host){if(m.type==='input'){const p=players[m.id];if(p){p.gas=m.gas;p.brake=m.brake;p.steer=m.steer;p.gear=m.gear}}else if(m.type==='driver'){players[m.id]={...(players[m.id]||{}),driver:m.driver,manual:m.manual,gas:false,brake:false,steer:0,gear:1}}}else if(conn?.open)conn.send(m)}
+function snapshot(){return {type:'state',players,trackIndex,raceOn}}
+function broadcast(){const s=snapshot();Object.values(connections).forEach(c=>{if(c.open)c.send(s)})}
+let connections={};
+function startHost(){host=true;room=randomCode();players={TV:{driver:'veinha',manual:false,gas:false,brake:false,steer:0,gear:1,progress:0}};peer=new Peer('vbb-'+room,{config:ICE});peer.on('open',()=>{say('Sala aberta! Conecte os celulares.');$('roomBox').classList.remove('hidden');$('roomCode').textContent=room;show('pick');$('phoneControls').classList.add('hidden')});peer.on('connection',c=>{c.on('data',m=>{if(m.type==='join'){connections[m.id]=c;players[m.id]={driver:'bebe',manual:false,gas:false,brake:false,steer:0,gear:1,progress:0};c.send({type:'joined',id:m.id,room});broadcast()}else if(m.type==='driver'){players[m.id]={...players[m.id],driver:m.driver,manual:m.manual};broadcast()}else if(m.type==='input'){const p=players[m.id];if(p)Object.assign(p,{gas:m.gas,brake:m.brake,steer:m.steer,gear:m.gear})}});c.on('close',()=>{const id=Object.keys(connections).find(k=>connections[k]===c);if(id){delete connections[id];delete players[id];broadcast()}})});peer.on('error',e=>say('Erro de conexão: '+e.type))}
+function join(){room=$('code').value.trim().toUpperCase();if(room.length!==6){say('Digite os 6 caracteres do código.');return}host=false;const id='p'+Math.random().toString(36).slice(2,8);peer=new Peer(undefined,{config:ICE});peer.on('open',()=>{conn=peer.connect('vbb-'+room,{reliable:true});conn.on('open',()=>{conn.send({type:'join',id});say('Conectado à corrida!')});conn.on('data',m=>{if(m.type==='joined'){window.playerId=m.id;show('pick')}if(m.type==='state'){players=m.players;trackIndex=m.trackIndex;raceOn=m.raceOn;if(raceOn){show('race');$('phoneControls').classList.remove('hidden');draw()}}})});peer.on('error',e=>say(e.type==='peer-unavailable'?'Sala não encontrada. Confira o código.':'Falha de conexão: '+e.type))}
+$('hostBtn').onclick=startHost;$('joinBtn').onclick=join;
+document.querySelectorAll('[data-driver]').forEach(b=>b.onclick=()=>{driver=b.dataset.driver;document.querySelectorAll('[data-driver]').forEach(x=>x.classList.toggle('selected',x===b))});
+$('start').onclick=()=>{if(!driver){say('Escolha Veinha ou Bebê primeiro.');return}manual=$('manual').checked;if(host){players.TV.driver=driver;players.TV.manual=manual;raceOn=true;show('race');say('Largada! Inclua os celulares e bora correr.');$('phoneControls').classList.add('hidden');broadcast();loop()}else{send({type:'driver',id:window.playerId,driver,manual});$('phoneControls').classList.remove('hidden');show('race');say('Pronto! Incline o celular para virar.');}};
+$('changeTrack').onclick=()=>{if(!host)return;trackIndex=(trackIndex+1)%tracks.length;broadcast();draw()};
+function draw(){const c=$('track'),x=c.getContext('2d'),w=c.width,h=c.height,t=tracks[trackIndex];x.clearRect(0,0,w,h);x.fillStyle='#8caf68';x.fillRect(0,0,w,h);x.fillStyle='#d5d5d5';x.lineWidth=74;x.lineCap='round';x.lineJoin='round';x.beginPath();t.points.forEach((p,i)=>i?x.lineTo(p[0]*w,p[1]*h):x.moveTo(p[0]*w,p[1]*h));x.closePath();x.stroke();x.strokeStyle='#303039';x.lineWidth=62;x.stroke();x.strokeStyle='#fff';x.lineWidth=2;x.setLineDash([15,18]);x.stroke();x.setLineDash([]);x.fillStyle='#f5f5f5';x.fillRect(w*.11,h*.48,8,72);let i=0;for(const [id,p] of Object.entries(players)){const q=t.points[Math.floor((p.progress||0)*t.points.length)%t.points.length];const px=q[0]*w+(i%2)*12,py=q[1]*h+Math.floor(i/2)*10;x.fillStyle=p.driver==='veinha'?'#f59e0b':'#ec4899';x.beginPath();x.arc(px,py,15,0,Math.PI*2);x.fill();x.fillStyle='#160923';x.font='bold 15px system-ui';x.fillText(p.driver==='veinha'?'👵':'👶',px-10,py+5);i++}$('trackName').textContent='🏁 '+t.name;$('raceInfo').textContent=Object.keys(players).length+' piloto(s) na pista';}
+function loop(ts=0){if(!raceOn)return;const dt=Math.min(.05,(ts-lastTick)/1000||.016);lastTick=ts;for(const p of Object.values(players)){const speed=p.gas&&!p.brake?(p.manual?(.2+p.gear*.09):.48):p.brake?-.08:0;p.progress=((p.progress||0)+Math.max(0,speed)*dt)%1}draw();if(host)broadcast();raf=requestAnimationFrame(loop)}
+function emit(){if(!window.playerId)return;send({type:'input',id:window.playerId,gas,brake,steer,gear})}
+function setPedal(which,on){if(which==='gas')gas=on;else brake=on;emit()}
+[['gas','gas'],['brake','brake']].forEach(([id,k])=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setPedal(k,true)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setPedal(k,false)))});
+$('upGear').onclick=()=>{gear=Math.min(6,gear+1);$('gear').textContent=gear;emit()};$('downGear').onclick=()=>{gear=Math.max(1,gear-1);$('gear').textContent=gear;emit()};
+window.addEventListener('deviceorientation',e=>{if(e.gamma!==null)orientation=Math.max(-1,Math.min(1,e.gamma/30));steer=orientation;emit()});
+$('tilt').onclick=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw Error('Permissão negada')}say('Inclinação ativada! Vire o celular para direcionar.')}catch(e){say('Inclinação não liberada neste navegador. Confira a permissão de movimento.')}};
+$('manual').onchange=()=>manual=$('manual').checked;
+if(location.protocol!=='https:'&&location.hostname!=='localhost')say('Abra pelo link HTTPS para usar inclinação e conexão.');
+})();
+</script></main></body></html>
