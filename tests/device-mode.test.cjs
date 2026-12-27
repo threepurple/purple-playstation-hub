@@ -37,3 +37,13 @@ test("lobby controls are wired to actions",()=>{
   assert.match(html,/\$\('newRoomBtn'\)\.addEventListener\('click'/);
   assert.match(html,/document\.querySelectorAll\('\[data-game\]'\)/);
 });
+
+test("starting Veinha vs Bebes launches the game and transfers the same room to phones",()=>{
+  const fs=require("node:fs"),path=require("node:path");
+  const hub=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  const game=fs.readFileSync(path.join(__dirname,"..","veinha-vs-bebes.html"),"utf8");
+  assert.match(hub,/veinha-vs-bebes\.html\?host=1&room=/);
+  assert.match(hub,/u\.searchParams\.set\('controller','1'\)/);
+  assert.match(hub,/type==='started'/);
+  assert.match(game,/get\('room'\)\|\|randomCode\(\)/);
+});
