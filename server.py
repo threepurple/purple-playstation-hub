@@ -340,8 +340,8 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                             player.view_yaw = (player.view_yaw + safe_yaw) % (math.pi * 2)
                         speed = float(room.settings.get("move_speed", 24))
                         angle = player.view_yaw if room.status == "playing_3d" else 0.0
-                        dx = sx * math.cos(angle) + sy * math.sin(angle)
-                        dy = sy * math.cos(angle) - sx * math.sin(angle)
+                        dx = sx * math.cos(angle) - sy * math.sin(angle)
+                        dy = sy * math.cos(angle) + sx * math.sin(angle)
                         player.position["x"] = max(2.0, min(98.0, player.position["x"] + dx * speed * dt))
                         player.position["y"] = max(3.0, min(97.0, player.position["y"] + dy * speed * dt))
                     state = room.snapshot()
