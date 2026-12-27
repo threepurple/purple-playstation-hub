@@ -1,12 +1,16 @@
 import * as THREE from './three.module.js';
 
-const scenes = new Map();
+let scenes = [];
+let sharedRenderer = null;
+let sharedScene = null;
+let renderFrameId = null;
 const bodyParts = new Map();
 let lastPlayers = [];
 let localPlayerNumber = 1;
 let lastRenderAt = 0;
 
 function material(color, roughness = 0.9) { return new THREE.MeshStandardMaterial({ color, roughness }); }
+const boxGeometries = new Map();
 const mats = {
   ground: material('#78705b'), road: material('#827763'), grass: material('#586c4e'),
   wall: [material('#9b876c'), material('#786958'), material('#aa977b')], roof: material('#4e4744'),
@@ -16,7 +20,10 @@ const mats = {
 };
 
 function box(parent, size, pos, mat, cast = true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
+  const key = size.map(v => Number(v).toFixed(3)).join(',');
+  let geometry = boxGeometries.get(key);
+  if (!geometry) { geometry = new THREE.BoxGeometry(...size); boxGeometries.set(key, geometry); }
+  const mesh = new THREE.Mesh(geometry, mat);
   mesh.position.set(...pos); mesh.castShadow = cast; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
 function buildHouse(scene, x, z, scale, style) {
@@ -98,7 +105,7 @@ function makeScene(canvas) {
   return { scene, camera, renderer, player: null, lastWidth: 0, lastHeight: 0 };
 }
 function syncCharacters(players) {
-  const scene = scenes.values().next().value?.scene; if (!scene) return;
+  const scene = sharedScene; if (!scene) return;
   const alive = new Set(players.map(p => p.number));
   for (const [id, part] of bodyParts) if (!alive.has(id)) { part.root.parent.remove(part.root); bodyParts.delete(id); }
   for (const p of players) if (!bodyParts.has(p.number)) buildSoldier(scene, p);
@@ -106,7 +113,7 @@ function syncCharacters(players) {
     const part = bodyParts.get(p.number); if (!part) continue;
     const pos = p.position || { x: 50, y: 50 };
     part.root.position.set((pos.x - 50) * .55, 0, (pos.y - 50) * .55);
-    part.root.rotation.y = p.view_yaw || 0;
+    part.root.rotation.y = Math.PI + (p.view_yaw || 0);
     const iv = p.input || { x: 0, y: 0, buttons: [] };
     const moving = Math.hypot(iv.x || 0, iv.y || 0) > .12;
     const swing = moving ? Math.sin(performance.now() * .012 + p.number) * .52 : 0;
@@ -119,10 +126,10 @@ function cameraFor(view, player) {
   const target = new THREE.Vector3((pos.x - 50) * .55, 1.35, (pos.y - 50) * .55);
   if (view.phone && view.manualYaw === undefined) view.manualYaw = player?.view_yaw || 0;
   const yaw = view.phone ? (view.manualYaw ?? 0) : (player?.view_yaw || 0);
-  const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const direction = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   if (view.phone) {
     view.camera.position.copy(target).add(new THREE.Vector3(0, 1.42, 0));
-    view.camera.rotation.y = Math.PI + (view.manualYaw ?? yaw);
+    view.camera.rotation.y = view.manualYaw ?? yaw;
     view.camera.rotation.x = view.pitch || 0;
   } else {
     view.camera.position.copy(target).add(new THREE.Vector3(0, 3.4, 0)).add(direction.clone().multiplyScalar(-7));
@@ -130,38 +137,62 @@ function cameraFor(view, player) {
   }
 }
 function frame(time) {
-  requestAnimationFrame(frame);
-  if (!scenes.size || time - lastRenderAt < 33) return;
+  renderFrameId = requestAnimationFrame(frame);
+  if (!sharedRenderer || !scenes.length || time - lastRenderAt < 33) return;
   lastRenderAt = time;
   const players = lastPlayers; syncCharacters(players);
-  for (const view of scenes.values()) {
-    const rect = view.canvas.getBoundingClientRect();
-    const width = Math.max(1, Math.floor(rect.width)), height = Math.max(1, Math.floor(rect.height));
-    if (!width || !height || view.canvas.clientWidth === 0) continue;
-    if (width !== view.lastWidth || height !== view.lastHeight) { view.renderer.setSize(width, height, false); view.camera.aspect = width / height; view.camera.updateProjectionMatrix(); view.lastWidth = width; view.lastHeight = height; }
-    const player = view.phone ? (players.find(p => p.number === localPlayerNumber && p.connected && p.number >= 5) || null) : (players.find(p => p.number === view.playerNumber && p.connected && p.number <= 4) || null); view.player = player;
-    if (view.phone && !player) { view.renderer.clear(); continue; }
-    if (!view.phone && !player) { view.renderer.clear(); continue; }
-    cameraFor(view, player); view.renderer.render(view.scene, view.camera);
+  const canvas = scenes[0].canvas;
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.max(1, Math.floor(rect.width)), height = Math.max(1, Math.floor(rect.height));
+  if (!width || !height || canvas.clientWidth === 0) return;
+  const resized = width !== scenes[0].lastWidth || height !== scenes[0].lastHeight;
+  if (resized) {
+    sharedRenderer.setSize(width, height, false);
+    for (const view of scenes) { view.lastWidth = width; view.lastHeight = height; }
   }
+  const buffer = sharedRenderer.getDrawingBufferSize(new THREE.Vector2());
+  const bw = Math.floor(buffer.x), bh = Math.floor(buffer.y);
+  sharedRenderer.setScissorTest(true);
+  for (const view of scenes) {
+    const player = view.phone ? (players.find(p => p.number === localPlayerNumber && p.connected && p.number >= 5) || null) : (players.find(p => p.number === view.playerNumber && p.connected && p.number <= 4) || null);
+    view.player = player;
+    let vx = 0, vy = 0, vw = bw, vh = bh;
+    if (view.quadrant >= 0) {
+      const halfW = Math.floor(bw / 2), halfH = Math.floor(bh / 2);
+      vw = view.quadrant % 2 === 0 ? halfW : bw - halfW;
+      vh = view.quadrant < 2 ? bh - halfH : halfH;
+      vx = view.quadrant % 2 === 0 ? 0 : halfW;
+      vy = view.quadrant < 2 ? halfH : 0;
+    }
+    sharedRenderer.setViewport(vx, vy, vw, vh);
+    sharedRenderer.setScissor(vx, vy, vw, vh);
+    sharedRenderer.clear(true, true, true);
+    if (!player) continue;
+    view.camera.aspect = vw / Math.max(1, vh);
+    view.camera.updateProjectionMatrix();
+    cameraFor(view, player);
+    sharedRenderer.render(sharedScene, view.camera);
+  }
+  sharedRenderer.setScissorTest(false);
 }
 function init(mode = 'console') {
-  for (const view of scenes.values()) view.renderer.dispose();
-  scenes.clear(); bodyParts.clear();
-  let canvases = [...document.querySelectorAll('.threeView')];
-  if (mode === 'controller') canvases = canvases.filter(c => c.id === 'phone3d');
-  else canvases = canvases.filter(c => c.id !== 'phone3d');
-  if (!canvases.length) return;
-  const base = makeScene(canvases[0]);
-  scenes.set(canvases[0], { ...base, playerNumber: Number(canvases[0].dataset.player || 1), seatIndex: 0, phone: false });
-  for (const [index, canvas] of canvases.slice(1).entries()) {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.1)); renderer.shadowMap.enabled = false; renderer.outputColorSpace = THREE.SRGBColorSpace;
-    if (canvas.id === 'phone3d') { const lookCamera = new THREE.PerspectiveCamera(75, 1, .1, 180); lookCamera.rotation.order = 'YXZ'; scenes.set(canvas, { scene: base.scene, camera: lookCamera, renderer, playerNumber: -1, seatIndex: -1, phone: true, manualYaw: 0, pitch: 0, lastWidth: 0, lastHeight: 0 }); }
-    else scenes.set(canvas, { scene: base.scene, camera: new THREE.PerspectiveCamera(67, 1, .1, 180), renderer, playerNumber: Number(canvas.dataset.player || 1), seatIndex: index + 1, phone: false, lastWidth: 0, lastHeight: 0 });
+  if (renderFrameId !== null) cancelAnimationFrame(renderFrameId);
+  if (sharedRenderer) sharedRenderer.dispose();
+  scenes = []; sharedRenderer = null; sharedScene = null; bodyParts.clear(); boxGeometries.clear();
+  const canvas = document.getElementById(mode === 'controller' ? 'phone3d' : 'quadCanvas');
+  if (!canvas) return;
+  const base = makeScene(canvas);
+  sharedScene = base.scene; sharedRenderer = base.renderer;
+  sharedRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mode === 'controller' ? 1 : 1.05));
+  sharedRenderer.autoClear = false;
+  if (mode === 'controller') {
+    const camera = new THREE.PerspectiveCamera(75, 1, .1, 180); camera.rotation.order = 'YXZ';
+    scenes.push({ canvas, scene: sharedScene, camera, renderer: sharedRenderer, playerNumber: -1, quadrant: -1, phone: true, manualYaw: 0, pitch: 0, lastWidth: 0, lastHeight: 0 });
+  } else {
+    for (let n = 1; n <= 4; n++) scenes.push({ canvas, scene: sharedScene, camera: new THREE.PerspectiveCamera(67, 1, .1, 180), renderer: sharedRenderer, playerNumber: n, quadrant: n - 1, phone: false, lastWidth: 0, lastHeight: 0 });
   }
-  requestAnimationFrame(frame);
+  renderFrameId = requestAnimationFrame(frame);
 }
-window.Purple3D = { initFor(mode) { if (!scenes.size) init(mode); }, update(players, playerNumber) { lastPlayers = players || []; if (playerNumber) localPlayerNumber = playerNumber; }, look(deltaX, deltaY = 0) { const view = [...scenes.values()].find(v => v.phone); if (!view) return; view.manualYaw = (view.manualYaw || 0) + deltaX * .008; view.pitch = Math.max(-.45, Math.min(.45, (view.pitch || 0) + deltaY * .006)); }, shutdown() { for (const view of scenes.values()) view.renderer.dispose(); scenes.clear(); bodyParts.clear(); lastPlayers = []; } };
+window.Purple3D = { initFor(mode) { if (!sharedRenderer) init(mode); }, update(players, playerNumber) { lastPlayers = players || []; if (playerNumber) localPlayerNumber = playerNumber; }, look(deltaX, deltaY = 0) { const view = scenes.find(v => v.phone); if (!view) return; view.manualYaw = (view.manualYaw || 0) + deltaX * .008; view.pitch = Math.max(-.45, Math.min(.45, (view.pitch || 0) + deltaY * .006)); }, shutdown() { if (renderFrameId !== null) cancelAnimationFrame(renderFrameId); renderFrameId = null; if (sharedRenderer) sharedRenderer.dispose(); sharedRenderer = null; sharedScene = null; scenes = []; bodyParts.clear(); boxGeometries.clear(); lastPlayers = []; } };
 window.dispatchEvent(new Event('purple3dready'));
 
