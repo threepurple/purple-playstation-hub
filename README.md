@@ -18,15 +18,15 @@ pip install -r requirements.txt
 uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-Abra `http://localhost:8000`. O anfitrião recebe código e QR com o endereço de entrada desta instância. Controles entram pelo botão **Abrir controle** e informam o código.
+Abra `http://localhost:8000` no console/TV/computador e toque **Entrar como console**. Depois abra o mesmo endereço no celular, toque **Controle** e ele procura automaticamente a sala aberta e entra sem digitar código. O console também mostra o código, QR e link copiável como alternativa. O pareamento automático só funciona se os aparelhos acessarem o mesmo backend; no Pages público estático, os endpoints de sala não rodam sem um backend publicado.
 
 ## Protocolo
 
-- `GET /api/games` lista títulos disponíveis; `POST /api/rooms` cria sala e emite chave do host. O host reivindica PLAYER 1 ao conectar.
+- `GET /api/games` lista títulos disponíveis; `POST /api/rooms` cria sala e emite chave do host. `GET /api/rooms/active` retorna sala em jogo primeiro e, senão, sala lobby com vaga; celular acha o console sem redigitar código. O host reivindica PLAYER 1 ao conectar.
 - `WS /ws/{room_code}` recebe primeiro, em JSON: `{"type":"claim_host","name":"...","key":"host_key"}` para reivindicar o PLAYER 1 criado; os controles usam `{"type":"join","name":"..."}`.
 - O `host_key` volta apenas na resposta de criação e é enviado no primeiro quadro WebSocket (não na URL). O servidor atribui 1 ao anfitrião autenticado e números livres de 1 a 8 aos controles.
 - Mensagens WebSocket: `ping`, `input` (`buttons`, `x`, `y`, `yaw_delta`), `select_game`, `configure_game` (`move_speed`, `camera_mode`), `start_test`/`stop_test`. Só host seleciona/configura/inicia/para; servidor valida jogo e regras, limita posição e envia estado.
-- WebSocket tem timeout de 35s sem mensagem (o cliente manda ping a cada 10s); disconnect/timeout removem jogadores. Se o host sair, servidor promove automaticamente o jogador conectado com menor número; se sala esvaziar, ela é removida.
+- WebSocket tem timeout de 35s sem mensagem (o cliente manda ping a cada 10s); disconnect/timeout removem jogadores. Link de convite e QR continuam aceitando `?mode=controller&room=...` como entrada direta. Se o host sair, servidor promove automaticamente o jogador conectado com menor número; se sala esvaziar, ela é removida.
 
 ## O que está implementado
 
