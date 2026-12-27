@@ -32,6 +32,7 @@ class Player:
     connected_at: float = field(default_factory=time.time)
     websocket: WebSocket | None = field(default=None, repr=False, compare=False)
     input_state: dict[str, Any] = field(default_factory=dict)
+    position: dict[str, float] = field(default_factory=lambda: {"x": 50.0, "y": 50.0})
 
     def public(self) -> dict[str, Any]:
         return {
@@ -39,6 +40,7 @@ class Player:
             "name": self.name,
             "role": self.role,
             "connected": self.websocket is not None,
+            "position": self.position,
         }
 
 
@@ -52,6 +54,7 @@ class Room:
     players: dict[int, Player] = field(default_factory=dict)
     status: str = "lobby"
     settings: dict[str, Any] = field(default_factory=lambda: {"friendly_fire": False})
+    last_input_at: dict[int, float] = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
 
     def snapshot(self) -> dict[str, Any]:
@@ -118,13 +121,14 @@ class RoomManager:
 
             if number is None:
                 return None
-            player = Player(number=number, name=self.clean_name(name), role="host" if number == room.host_number else "player")
+            player = Player(number=number, name=self.clean_name(name), role="host" if number == room.host_number else "player", position={"x": 12.0 + ((number - 1) % 4) * 25.0, "y": 20.0 + ((number - 1) // 4) * 55.0})
             room.players[number] = player
             return player
 
     async def remove(self, room: Room, number: int) -> None:
         async with room.lock:
             room.players.pop(number, None)
+            room.last_input_at.pop(number, None)
             if not room.players:
                 room.status = "closed"
                 async with self.lock:
@@ -178,7 +182,7 @@ async def index() -> HTMLResponse:
 
 @app.get("/health")
 async def health() -> dict[str, Any]:
-    return {"ok": True, "rooms": len(manager.rooms), "stage": 1}
+    return {"ok": True, "rooms": len(manager.rooms), "stage": 2}
 
 
 @app.post("/api/rooms")
@@ -283,8 +287,23 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                 if not math.isfinite(x) or not math.isfinite(y):
                     await websocket.send_json({"type": "error", "code": "INVALID_INPUT"})
                     continue
+                now = time.monotonic()
                 async with room.lock:
-                    player.input_state = {"buttons": [str(b)[:16] for b in buttons], "x": max(-1, min(1, x)), "y": max(-1, min(1, y))}
+                    previous = room.last_input_at.get(player.number, now)
+                    dt = min(max(now - previous, 0.0), 0.12)
+                    room.last_input_at[player.number] = now
+                    sx, sy = max(-1.0, min(1.0, x)), max(-1.0, min(1.0, y))
+                    valid_buttons = {"A", "B", "X", "Y", "L1", "R1", "UP", "DOWN", "LEFT", "RIGHT", "START", "SELECT"}
+                    safe_buttons = [str(b) for b in buttons if str(b) in valid_buttons]
+                    player.input_state = {"buttons": safe_buttons, "x": sx, "y": sy}
+                    if room.status == "test_playing":
+                        speed = 24.0
+                        player.position["x"] = max(2.0, min(98.0, player.position["x"] + sx * speed * dt))
+                        player.position["y"] = max(3.0, min(97.0, player.position["y"] + sy * speed * dt))
+                    state = room.snapshot()
+                    active = room.status == "test_playing"
+                if active:
+                    await manager.broadcast(room, {"type": "movement_state", "room": state})
                 await manager.broadcast(room, {"type": "player_input", "player_number": player.number, **player.input_state})
             elif kind == "settings":
                 async with room.lock:
@@ -296,6 +315,23 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                         await websocket.send_json({"type": "error", "code": "INVALID_SETTINGS"})
                         continue
                     room.settings.update({k: v for k, v in data.items() if k in {"friendly_fire", "limit_minutes", "map"}})
+                await manager.publish_state(room)
+            elif kind == "start_test":
+                async with room.lock:
+                    if player.number != room.host_number:
+                        await websocket.send_json({"type": "error", "code": "HOST_ONLY"})
+                        continue
+                    if len(room.players) < 1:
+                        await websocket.send_json({"type": "error", "code": "NOT_ENOUGH_PLAYERS"})
+                        continue
+                    room.status = "test_playing"
+                await manager.publish_state(room)
+            elif kind == "stop_test":
+                async with room.lock:
+                    if player.number != room.host_number:
+                        await websocket.send_json({"type": "error", "code": "HOST_ONLY"})
+                        continue
+                    room.status = "lobby"
                 await manager.publish_state(room)
             else:
                 await websocket.send_json({"type": "error", "code": "UNKNOWN_MESSAGE"})
