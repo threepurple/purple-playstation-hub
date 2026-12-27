@@ -44,7 +44,7 @@ function startHost(){host=true;room=(new URLSearchParams(location.search).get('r
 function join(){room=($('code').value.trim()||new URLSearchParams(location.search).get('room')||'').toUpperCase();if(room.length!==6){say('Digite os 6 caracteres do código.');return}host=false;const id='p'+Math.random().toString(36).slice(2,8);peer=new Peer(undefined,{config:ICE});peer.on('open',()=>{conn=peer.connect('vbb-'+room,{reliable:true});conn.on('open',()=>{conn.send({type:'join',id});say('Conectado à corrida!')});conn.on('data',m=>{if(m.type==='joined'){window.playerId=m.id;show('pick')}if(m.type==='state'){players=m.players;trackIndex=m.trackIndex;raceOn=m.raceOn;if(raceOn){show('race');$('phoneControls').classList.remove('hidden');draw()}}})});peer.on('error',e=>say(e.type==='peer-unavailable'?'Sala não encontrada. Confira o código.':'Falha de conexão: '+e.type))}
 $('hostBtn').onclick=startHost;$('joinBtn').onclick=join;
 document.querySelectorAll('[data-driver]').forEach(b=>b.onclick=()=>{driver=b.dataset.driver;document.querySelectorAll('[data-driver]').forEach(x=>x.classList.toggle('selected',x===b))});
-$('start').onclick=()=>{if(!driver){say('Escolha Veinha ou Bebê primeiro.');return}manual=$('manual').checked;$('upGear').classList.toggle('hidden',!manual);$('downGear').classList.toggle('hidden',!manual);$('gear').classList.toggle('hidden',!manual);if(host){players.TV.driver=driver;players.TV.manual=manual;raceOn=true;show('race');say('Largada! Inclua os celulares e bora correr.');$('phoneControls').classList.add('hidden');broadcast();loop()}else{send({type:'driver',id:window.playerId,driver,manual});$('phoneControls').classList.remove('hidden');show('race');say('Pronto! Incline o celular para virar.');}};
+$('start').onclick=()=>{if(!driver){say('Escolha Veinha ou Bebê primeiro.');return}manual=$('manual').checked;$('upGear').classList.toggle('hidden',!manual);$('downGear').classList.toggle('hidden',!manual);$('gear').classList.toggle('hidden',!manual);if(host){players.TV.driver=driver;players.TV.manual=manual;raceOn=true;show('race');say('Largada! Inclua os celulares e bora correr.');$('phoneControls').classList.remove('hidden');broadcast();loop()}else{send({type:'driver',id:window.playerId,driver,manual});$('phoneControls').classList.remove('hidden');show('race');say('Pronto! Incline o celular para virar.');}};
 $('changeTrack').onclick=()=>{if(!host)return;trackIndex=(trackIndex+1)%tracks.length;broadcast();draw()};
 function draw(){
  const c=$('track'),g=c.getContext('2d'),list=Object.entries(players),n=Math.max(1,list.length),vh=c.height/n;
@@ -69,7 +69,7 @@ function draw(){
 }
 function loop(ts=0){
  if(!raceOn)return;const dt=Math.min(.05,(ts-lastTick)/1000||.016);lastTick=ts;
- if(host){for(const p of Object.values(players)){const target=p.gas&&!p.brake?1:p.brake?.08:.22;p.speed+=(target-p.speed)*Math.min(1,dt*2.4);p.lane=Math.max(-1,Math.min(1,(p.lane||0)+(p.steer||0)*dt*1.7));p.progress=((p.progress||0)+p.speed*dt*.055)%1;}draw();broadcast()}else draw();
+ if(host){for(const p of Object.values(players)){const target=p.gas&&!p.brake?1:p.brake ? .08 : .22;p.speed+=(target-p.speed)*Math.min(1,dt*2.4);p.lane=Math.max(-1,Math.min(1,(p.lane||0)+(p.steer||0)*dt*1.7));p.progress=((p.progress||0)+p.speed*dt*.055)%1;}draw();broadcast()}else draw();
  raf=requestAnimationFrame(loop);
 }
 function emit(){const id=host?'TV':window.playerId;if(id)send({type:'input',id,gas,brake,steer,gear})}
