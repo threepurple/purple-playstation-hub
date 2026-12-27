@@ -39,6 +39,10 @@ Abra `http://localhost:8000`. O anfitrião recebe código e QR com o endereço d
 - No console, o anfitrião inicia e encerra o teste Purple Control Arena; marcadores representam os jogadores e se movem sincronizados pelo servidor. Esses círculos não são modelos 3D finais.
 - Editor de controles muda cor, opacidade, formato, tamanho e arrasta o direcional/conjunto de botões. Salvar layout usa localStorage neste navegador; restaurar apaga essa preferência local.
 
+## Prévia visual
+
+Foi adicionada [uma página local de prévia do split-screen](docs/preview-console.html), que instancia a cena procedural existente com dados locais de exemplo, sem servidor de jogo. O arquivo é uma prévia demonstrativa, não uma captura de tela real do navegador nem prova do funcionamento WebGL no dispositivo. A captura automática não foi possível nesta sessão.
+
 ## Etapa 4: protótipo procedural 3D
 
 - Cena Three.js escrita para este projeto: vila modular de casas, ruas, árvores, caixas, postes e cerca; soldados low-poly originais no mesmo material/paleta, arma cenográfica própria e animação procedural de caminhada. Não usa assets licenciados de terceiros, nem personagens/armas/mapas de Medal of Honor.
