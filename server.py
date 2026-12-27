@@ -255,13 +255,20 @@ async def room_info(code: str) -> dict[str, Any]:
         return room.snapshot()
 
 
+def controller_join_url(origin: str, base_path: str, code: str) -> str:
+    origin = origin.rstrip("/")
+    base_path = base_path.rstrip("/")
+    return f"{origin}{base_path}/?mode=controller&room={code}"
+
+
 @app.get("/api/rooms/{code}/qr.png")
 async def room_qr(code: str, request: Request) -> Response:
     room = await manager.get_room(code)
     if room is None:
         raise HTTPException(status_code=404, detail="Sala não encontrada")
     origin = os.getenv("PUBLIC_BASE_URL", "").rstrip("/") or str(request.base_url).rstrip("/")
-    join_url = f"{origin}/?mode=controller&room={room.code}"
+    base_path = request.scope.get("root_path", "")
+    join_url = controller_join_url(origin, base_path, room.code)
     image = qrcode.make(join_url)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
