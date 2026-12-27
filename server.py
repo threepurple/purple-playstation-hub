@@ -22,6 +22,19 @@ BASE_DIR = Path(__file__).parent
 ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 MAX_PLAYERS = 8
 HEARTBEAT_TIMEOUT = 35
+GAMES = {
+    "control-arena": {
+        "id": "control-arena",
+        "title": "Purple Control Arena",
+        "description": "Campo de teste multiplayer para validar movimento e comandos dos celulares.",
+        "players_min": 1,
+        "players_max": 8,
+        "genre": "Teste de controles",
+        "mode": "Solo ou multiplayer",
+        "available": True,
+        "build": "stage-2-test-field",
+    }
+}
 
 
 @dataclass
@@ -53,7 +66,8 @@ class Room:
     host_claimed: bool = False
     players: dict[int, Player] = field(default_factory=dict)
     status: str = "lobby"
-    settings: dict[str, Any] = field(default_factory=lambda: {"friendly_fire": False})
+    game_id: str | None = None
+    settings: dict[str, Any] = field(default_factory=lambda: {"move_speed": 24})
     last_input_at: dict[int, float] = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
 
@@ -63,6 +77,7 @@ class Room:
             "code": self.code,
             "host_number": self.host_number,
             "status": self.status,
+            "game_id": self.game_id,
             "settings": self.settings,
             "players": [self.players[n].public() for n in sorted(self.players)],
             "max_players": MAX_PLAYERS,
@@ -104,7 +119,7 @@ class RoomManager:
             if room.status == "closed":
                 return None
             if host_key is not None:
-                if not secrets.compare_digest(host_key, room.host_key) or room.host_claimed:
+                if not isinstance(host_key, str) or not secrets.compare_digest(host_key, room.host_key) or room.host_claimed:
                     return None
                 player = room.players.get(1)
                 if player is None:
@@ -136,7 +151,7 @@ class RoomManager:
                         del self.rooms[room.code]
                 return
             if room.host_number == number:
-                if room.status == "playing":
+                if room.status in {"playing", "test_playing"}:
                     room.status = "paused"
                 room.host_number = min(room.players)
                 for p in room.players.values():
@@ -172,7 +187,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Purple PlayStation Hub — Etapa 1", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Purple PlayStation Hub", version="0.3.0", lifespan=lifespan)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -182,7 +197,12 @@ async def index() -> HTMLResponse:
 
 @app.get("/health")
 async def health() -> dict[str, Any]:
-    return {"ok": True, "rooms": len(manager.rooms), "stage": 2}
+    return {"ok": True, "rooms": len(manager.rooms), "stage": 3}
+
+
+@app.get("/api/games")
+async def games() -> dict[str, Any]:
+    return {"games": list(GAMES.values())}
 
 
 @app.post("/api/rooms")
@@ -297,7 +317,7 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                     safe_buttons = [str(b) for b in buttons if str(b) in valid_buttons]
                     player.input_state = {"buttons": safe_buttons, "x": sx, "y": sy}
                     if room.status == "test_playing":
-                        speed = 24.0
+                        speed = float(room.settings.get("move_speed", 24))
                         player.position["x"] = max(2.0, min(98.0, player.position["x"] + sx * speed * dt))
                         player.position["y"] = max(3.0, min(97.0, player.position["y"] + sy * speed * dt))
                     state = room.snapshot()
@@ -316,13 +336,57 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                         continue
                     room.settings.update({k: v for k, v in data.items() if k in {"friendly_fire", "limit_minutes", "map"}})
                 await manager.publish_state(room)
+            elif kind == "select_game":
+                game_id = message.get("game_id")
+                async with room.lock:
+                    if player.number != room.host_number:
+                        await websocket.send_json({"type": "error", "code": "HOST_ONLY"})
+                        continue
+                    if game_id not in GAMES or not GAMES[game_id]["available"]:
+                        await websocket.send_json({"type": "error", "code": "GAME_UNAVAILABLE"})
+                        continue
+                    if room.status != "lobby":
+                        await websocket.send_json({"type": "error", "code": "GAME_ALREADY_RUNNING"})
+                        continue
+                    room.game_id = game_id
+                await manager.publish_state(room)
+            elif kind == "configure_game":
+                data = message.get("settings", {})
+                if not isinstance(data, dict):
+                    await websocket.send_json({"type": "error", "code": "INVALID_SETTINGS"})
+                    continue
+                async with room.lock:
+                    if player.number != room.host_number:
+                        await websocket.send_json({"type": "error", "code": "HOST_ONLY"})
+                        continue
+                    if room.status != "lobby" or room.game_id is None:
+                        await websocket.send_json({"type": "SELECT_GAME_FIRST"})
+                        continue
+                    if "move_speed" in data:
+                        try:
+                            speed = int(data["move_speed"])
+                            if isinstance(data["move_speed"], bool):
+                                raise ValueError("boolean is not a speed")
+                        except (TypeError, ValueError):
+                            await websocket.send_json({"type": "error", "code": "INVALID_SETTINGS"})
+                            continue
+                        if not 12 <= speed <= 48:
+                            await websocket.send_json({"type": "error", "code": "INVALID_SETTINGS"})
+                            continue
+                        room.settings["move_speed"] = speed
+                await manager.publish_state(room)
             elif kind == "start_test":
                 async with room.lock:
                     if player.number != room.host_number:
                         await websocket.send_json({"type": "error", "code": "HOST_ONLY"})
                         continue
-                    if len(room.players) < 1:
-                        await websocket.send_json({"type": "error", "code": "NOT_ENOUGH_PLAYERS"})
+                    game = GAMES.get(room.game_id or "")
+                    connected = sum(1 for p in room.players.values() if p.websocket is not None)
+                    if not game or not game["available"]:
+                        await websocket.send_json({"type": "error", "code": "SELECT_GAME_FIRST"})
+                        continue
+                    if connected < game["players_min"]:
+                        await websocket.send_json({"type": "error", "code": "NOT_ENOUGH_PLAYERS", "required": game["players_min"], "connected": connected})
                         continue
                     room.status = "test_playing"
                 await manager.publish_state(room)
