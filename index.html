@@ -87,7 +87,7 @@ function joinRoom(code){
  $('phoneRoomCode').textContent=room;
  if(room.length!==6){$('phoneStatus').textContent='Código de sala inválido.';return}
  peer=new Peer(undefined,{config:ICE});
- peer.on('open',()=>{hostConn=peer.connect('pph-'+room,{reliable:true});hostConn.on('open',()=>hostConn.send({type:'join'}));hostConn.on('data',m=>{if(m.type==='welcome'||m.type==='players'){players=m.players||[];playerId=m.number||playerId;$('phoneStatus').textContent='Conectado! Você é o PLAYER '+playerId+'.';}if(m.type==='error')$('phoneStatus').textContent=m.message});hostConn.on('close',()=>$('phoneStatus').textContent='A sala foi encerrada.')});
+ peer.on('open',()=>{hostConn=peer.connect('pph-'+room,{reliable:true});hostConn.on('open',()=>hostConn.send({type:'join'}));hostConn.on('data',m=>{if(m.type==='welcome'||m.type==='players'){players=m.players||[];playerId=m.number||playerId;$('phoneStatus').textContent='Conectado! Você é o PLAYER '+playerId+'.';}if(m.type==='started'){if(m.game==='veinha-vs-bebes'){const u=new URL('./veinha-vs-bebes.html',location.href);u.searchParams.set('controller','1');u.searchParams.set('room',m.room||room);$('phoneStatus').textContent='Abrindo controle da corrida...';setTimeout(()=>location.href=u.href,450)}else $('phoneStatus').textContent='Este jogo ainda não está integrado.'}if(m.type==='error')$('phoneStatus').textContent=m.message});hostConn.on('close',()=>$('phoneStatus').textContent='A sala foi encerrada.')});
  peer.on('error',e=>{$('phoneStatus').textContent=e.type==='peer-unavailable'?'Sala não encontrada. Confira o código.':'Erro de conexão: '+e.type});
 }
 let cameraStream=null,scanFrame=0,scannerActive=false;
@@ -111,7 +111,15 @@ $('manualRoomCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($
 window.addEventListener('pagehide',stopScanner);
 function sendInput(){sendHost({type:'input',player:playerId,buttons:[...pressing]});if(!hostConn?.open)return;hostConn.send({type:'input',player:playerId,buttons:[...pressing]})}
 document.querySelectorAll('[data-key]').forEach(b=>{const key=b.dataset.key;const down=e=>{e.preventDefault();pressing.add(key);b.classList.add('down');sendInput()};const up=e=>{e.preventDefault();pressing.delete(key);b.classList.remove('down');sendInput()};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)});
-$('startBtn').addEventListener('click',()=>{if(!host){hostRoom();return}started=true;broadcast({type:'started',game:selectedGame});setPage('library');toast('Partida iniciada. Jogo selecionado: '+selectedGame)});
+$('startBtn').addEventListener('click',()=>{
+ if(!host){hostRoom();return}
+ if(selectedGame!=='veinha-vs-bebes'){toast('Este jogo ainda não está integrado para iniciar partidas.',true);return}
+ started=true;
+ broadcast({type:'started',game:selectedGame,room});
+ $('startBtn').disabled=true;$('startBtn').textContent='ABRINDO JOGO...';
+ toast('Preparando a corrida...');
+ setTimeout(()=>{location.href='./veinha-vs-bebes.html?host=1&room='+encodeURIComponent(room)},1200);
+});
 $('cancelBtn').addEventListener('click',()=>{if(host){if(peer)peer.destroy();peer=null;host=false;connections.clear();players=[];renderPlayers();$('onlineText').textContent='Sala encerrada';$('roomCode').textContent='------';$('qrImage').removeAttribute('src');$('startBtn').disabled=false;$('startBtn').textContent='▶  CRIAR NOVA SALA';toast('Sala encerrada.')}else{if(peer)peer.destroy();location.href='./'}});
 $('openBaseballBtn').addEventListener('click',()=>{setPage('baseball');setBaseballMode('pitcher')});
 $('backLibrary').addEventListener('click',()=>setPage('library'));
