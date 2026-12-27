@@ -7,7 +7,7 @@ Inclui salas da Etapa 1, controles mobile/layout da Etapa 2, biblioteca da Etapa
 - Python 3.11+
 - `pip install -r requirements.txt` — inclui FastAPI e `qrcode[pil]`
 - Three.js r170, distribuído como módulo local; licença MIT copiada em `static/THREE-LICENSE.txt`.
-- Um host público com HTTPS/WSS para acesso entre redes diferentes. Localmente, `http://localhost:8000` serve para testes na mesma máquina/rede; não é hospedagem pública.
+- Não é necessário servidor pago para jogar em casa: um computador da rede pode executar o FastAPI e servir o site aos demais aparelhos. Hospedagem pública só seria necessária para partidas entre redes diferentes.
 
 ## Executar localmente
 
@@ -18,7 +18,7 @@ pip install -r requirements.txt
 uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-Abra `http://localhost:8000` no console/TV/computador e toque **Entrar como console**. Depois abra o mesmo endereço no celular, toque **Controle** e ele procura automaticamente a sala aberta e entra sem digitar código. O console também mostra o código, QR e link copiável como alternativa. O pareamento automático só funciona se os aparelhos acessarem o mesmo backend; no Pages público estático, os endpoints de sala não rodam sem um backend publicado.
+Execute o servidor no computador conectado à TV, usando `--host 0.0.0.0`. Descubra o IP local desse computador (por exemplo, `192.168.1.50`) e abra `http://IP-DO-COMPUTADOR:8000` tanto na TV/computador quanto nos celulares, todos conectados ao mesmo Wi-Fi. Toque **Entrar como console** no aparelho principal e **Controle** nos celulares. O QR/link de convite precisa apontar para o IP local do computador, não para `localhost`. Permita a porta 8000 no firewall da rede privada, se solicitado. O GitHub Pages continua útil como página pública, mas não executa os endpoints do FastAPI; para o modo LAN mais simples, o FastAPI deve servir frontend e backend juntos.
 
 ## Protocolo
 
