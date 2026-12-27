@@ -79,7 +79,7 @@ function hostRoom(){
  peer.on('connection',c=>{c.on('data',m=>{if(m.type==='join'){if(players.length>=4){c.send({type:'error',message:'Sala cheia'});return}const n=players.length+1;players.push({number:n,name:String(m.name||('PLAYER '+n)).slice(0,16),connected:true});connections.set(n,c);c.send({type:'welcome',room,number:n,name:players[players.length-1].name,players,started});broadcast({type:'players',players,started});renderPlayers()}else if(m.type==='input'){/* controles recebidos pelo anfitrião */}});c.on('close',()=>{const n=[...connections.entries()].find(([,v])=>v===c)?.[0];if(n){connections.delete(n);players=players.filter(p=>p.number!==n);renderPlayers();broadcast({type:'players',players,started})}})});
  peer.on('error',e=>{if(e.type==='unavailable-id'){toast('Código ocupado. Gere outra sala.',true)}else toast('Conexão: '+e.type,true);$('onlineText').textContent='Offline';$('startBtn').disabled=false;$('startBtn').textContent='TENTAR NOVAMENTE'});
 }
-function playerName(){return String($('playerNameInput')?.value||'').trim().replace(/[<>\\u0000-\\u001f]/g,'').slice(0,16)}
+function playerName(){return String($('playerNameInput')?.value||'').trim().replace(/[<>]/g,'').slice(0,16)}
 function joinRoom(code){
  room=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(room.length!==6){$('phoneRoomCode').textContent='------';$('phoneStatus').textContent='Escaneie o QR Code ou digite o código da sala.';return}if(!playerName()){$('phoneStatus').textContent='Digite seu nome antes de conectar.';$('playerNameInput')?.focus();return}
