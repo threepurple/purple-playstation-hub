@@ -107,7 +107,7 @@ function loadFile(file){
  if(isGlb)reader.readAsArrayBuffer(file);else reader.readAsArrayBuffer(file);
 }
 function addFiles(list){
- const candidates=[...list].filter(f=>/\\.gl(b|tf)$/i.test(f.name));
+ const candidates=[...list].filter(f=>/\.gl(b|tf)$/i.test(f.name));
  if(!candidates.length){say('Nenhum arquivo GLB/GLTF reconhecido.','warn');return;}
  const slots=Math.max(0,12-entries.length);
  const files=candidates.slice(0,slots).filter(f=>f.size<=30*1024*1024);
