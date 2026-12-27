@@ -6,7 +6,8 @@ Inclui salas da Etapa 1, controles mobile/layout da Etapa 2, biblioteca da Etapa
 
 - Python 3.11+
 - `pip install -r requirements.txt` — inclui FastAPI e `qrcode[pil]`
-- Three.js r170, distribuído como módulo local; licença MIT copiada em `static/THREE-LICENSE.txt`.
+- Three.js r170 e GLTFLoader/BufferGeometryUtils r170, distribuídos localmente; licença MIT em `static/THREE-LICENSE.txt`.
+- Showroom de modelos: abra `showroom.html` no GitHub Pages ou `/showroom.html` no servidor LAN. Aceita GLB e GLTF autocontido (com recursos em data URI), mede dimensões/malhas/triângulos e compara vários modelos. Os arquivos são lidos no navegador e não enviados ao servidor.
 - Para jogar em casa: um computador na mesma rede Wi‑Fi da TV e dos celulares; não exige servidor pago. O GitHub Pages público é só estático e não mantém salas multiplayer.
 - Para amigos em redes diferentes seria preciso implantar um backend público; isso é opcional e não foi configurado.
 
@@ -45,6 +46,12 @@ Para LAN sem internet, use os inicializadores locais e o endereço Wi-Fi do comp
 - A/B/X/Y/L1/R1 aceitam pressão simultânea e enviam estados de pressionado/solto por WebSocket.
 - No console, o anfitrião inicia e encerra o teste Purple Control Arena; marcadores representam os jogadores e se movem sincronizados pelo servidor. Esses círculos não são modelos 3D finais.
 - Editor de controles muda cor, opacidade, formato, tamanho e arrasta o direcional/conjunto de botões. Salvar layout usa localStorage neste navegador; restaurar apaga essa preferência local.
+
+## Ferramenta de produção 3D
+
+- [Abrir showroom de modelos](https://threepurple.github.io/purple-playstation-hub/showroom.html): carregue arquivos GLB/GLTF autocontidos, gire a câmera, compare dimensões, quantidade de meshes, triângulos, vértices e clipes de animação. O showroom é isolado do jogo e não altera os arquivos carregados.
+- Para o servidor local, abra `http://IP-DO-COMPUTADOR:8000/showroom.html`.
+- GLB é o formato recomendado. GLTF só funciona aqui quando buffers e texturas estão incorporados em data URI; arquivos GLTF que dependem de arquivos externos ainda não são suportados pelo seletor.
 
 ## Prévia visual e prints
 
