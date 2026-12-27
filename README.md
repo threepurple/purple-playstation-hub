@@ -39,9 +39,11 @@ Abra `http://localhost:8000`. O anfitrião recebe código e QR com o endereço d
 - No console, o anfitrião inicia e encerra o teste Purple Control Arena; marcadores representam os jogadores e se movem sincronizados pelo servidor. Esses círculos não são modelos 3D finais.
 - Editor de controles muda cor, opacidade, formato, tamanho e arrasta o direcional/conjunto de botões. Salvar layout usa localStorage neste navegador; restaurar apaga essa preferência local.
 
-## Prévia visual
+## Prévia visual e prints
 
-Foi adicionada [uma página local de prévia do split-screen](docs/preview-console.html), que instancia a cena procedural existente com dados locais de exemplo, sem servidor de jogo. O arquivo é uma prévia demonstrativa, não uma captura de tela real do navegador nem prova do funcionamento WebGL no dispositivo. A captura automática não foi possível nesta sessão.
+- [Página local de prévia do split-screen](docs/preview-console.html): instancia a cena procedural com dados locais de exemplo, sem servidor de jogo. É uma prévia demonstrativa, não uma captura de tela real nem prova do funcionamento WebGL no dispositivo.
+- [Print desktop do repositório](docs/screenshots/github-repo-desktop.png) e [print em viewport mobile do repositório](docs/screenshots/github-repo-mobile.png): capturas da página do projeto no GitHub, não do jogo em execução.
+- Uma captura real do app com WebGL ainda depende de navegador gráfico disponível. Não usar os prints do GitHub como prova visual do gameplay.
 
 ## Etapa 4: protótipo procedural 3D
 
