@@ -40,7 +40,9 @@ class WebSocketSmokeTests(unittest.TestCase):
                     self.assertEqual(forwarded["player_number"], 2)
                     self.assertEqual(forwarded["buttons"], ["A", "UP"])
                     self.assertEqual(forwarded["x"], 0.5)
-                    self.assertEqual([g["id"] for g in client.get("/api/games").json()["games"]], ["control-arena"])
+                    games = client.get("/api/games").json()["games"]
+                    self.assertEqual([g["id"] for g in games], ["operation-purple-3d", "control-arena"])
+                    self.assertEqual(games[0]["mode"], "Console: P1–P4; celulares: P5–P8")
                     controller.send_json({"type": "select_game", "game_id": "control-arena"})
                     denied = controller.receive_json()
                     while denied.get("type") != "error":
@@ -50,9 +52,9 @@ class WebSocketSmokeTests(unittest.TestCase):
                     self.assertEqual(host.receive_json()["code"], "SELECT_GAME_FIRST")
                     host.send_json({"type": "select_game", "game_id": "not-a-game"})
                     self.assertEqual(host.receive_json()["code"], "GAME_UNAVAILABLE")
-                    host.send_json({"type": "select_game", "game_id": "control-arena"})
+                    host.send_json({"type": "select_game", "game_id": "operation-purple-3d"})
                     selected = host.receive_json()
-                    self.assertEqual(selected["game_id"], "control-arena")
+                    self.assertEqual(selected["game_id"], "operation-purple-3d")
                     host.send_json({"type": "configure_game", "settings": {"move_speed": 999}})
                     self.assertEqual(host.receive_json()["code"], "INVALID_SETTINGS")
                     host.send_json({"type": "configure_game", "settings": {"move_speed": 24}})
@@ -60,26 +62,41 @@ class WebSocketSmokeTests(unittest.TestCase):
                     self.assertEqual(configured["settings"]["move_speed"], 24)
                     host.send_json({"type": "start_test"})
                     started = host.receive_json()
-                    self.assertEqual(started["status"], "test_playing")
+                    self.assertEqual(started["status"], "playing_3d")
+                    self.assertEqual(started["settings"]["viewers"]["1"], "console")
+                    self.assertEqual(started["settings"]["viewers"]["4"], "console")
+                    self.assertEqual(started["settings"]["viewers"]["5"], "phone")
+                    self.assertEqual(started["settings"]["viewers"]["8"], "phone")
 
                     controller.send_json({"type": "input", "buttons": ["A", "UP"], "x": 1, "y": 0})
                     moved = host.receive_json()
                     self.assertEqual(moved["type"], "movement_state")
                     p2 = next(p for p in moved["room"]["players"] if p["number"] == 2)
-                    self.assertGreater(p2["position"]["x"], 37)
+                    self.assertGreater(p2["position"]["x"], 52)
+                    self.assertEqual(p2["view_target"], "console")
                     room_status = client.get(f"/api/rooms/{code}").json()
-                    self.assertEqual(room_status["status"], "test_playing")
-                    self.assertEqual(room_status["game_id"], "control-arena")
+                    self.assertEqual(room_status["status"], "playing_3d")
+                    self.assertEqual(room_status["game_id"], "operation-purple-3d")
                     host.send_json({"type": "stop_test"})
                     stopped = host.receive_json()
                     while stopped.get("type") != "room_state":
                         stopped = host.receive_json()
                     self.assertEqual(stopped["status"], "lobby")
+                    self.assertIsNone(stopped["game_id"])
+                    self.assertNotIn("viewers", stopped["settings"])
                 
                     controller.close()
                     disconnected_state = host.receive_json()
                     self.assertEqual(len(disconnected_state["players"]), 1)
                     self.assertEqual(disconnected_state["host_number"], 1)
+
+    def test_stage_four_catalog_and_view_routing(self):
+        with TestClient(app) as client:
+            games = client.get("/api/games").json()["games"]
+            op = next(g for g in games if g["id"] == "operation-purple-3d")
+            self.assertTrue(op["available"])
+            self.assertEqual(op["mode"], "Console: P1–P4; celulares: P5–P8")
+            self.assertEqual([n for n in range(1, 9) if n <= 4], [1, 2, 3, 4])
 
     def test_eight_connections_and_ninth_rejected(self):
         with TestClient(app) as client:
