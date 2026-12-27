@@ -17,7 +17,15 @@ Inclui salas da Etapa 1, controles mobile/layout da Etapa 2, biblioteca da Etapa
 3. Abra **esse mesmo endereço local** na TV/computador e em todos os celulares, todos no mesmo Wi‑Fi. Não use `localhost` nos celulares. No console, toque **Entrar como console**. Nos celulares, toque **Controle**; eles buscam a sala automaticamente.
 4. Se a busca não encontrar a sala, recarregue a página pelo endereço local. QR/link na tela do console são uma alternativa direta.
 
-O GitHub Pages serve a página pública e a prévia 3D, mas não executa `server.py`, `/api/*` ou `/ws/*`. Para partidas na LAN, todos os aparelhos precisam acessar o endereço local do computador anfitrião.
+O GitHub Pages serve a página pública e a prévia 3D, mas não executa `server.py`, `/api/*` ou `/ws/*`.
+
+## Hospedar para jogar pela internet
+
+O arquivo `render.yaml` define um web service **Free** no Render para servir junto a página, API e WebSockets. Importe o repositório no Render como Blueprint e confirme o plano Free antes de criar. Depois do deploy, abra a URL `onrender.com` atribuída no navegador da TV: **Entrar como console** cria a sala e mostra QR; escanear com o celular abre direto o controle. O QR usa o mesmo domínio do serviço.
+
+Plano gratuito pode dormir após 15 minutos sem tráfego de entrada e levar cerca de um minuto para acordar; Render informa limite de 750 horas Free por workspace ao mês, e o estado das salas é volátil: reinício/desligamento encerra as partidas. Sem adicionar meio de pagamento, exceder limite de banda suspende o serviço em vez de cobrar, segundo a documentação do Render. É um modo de teste/hobby, não disponibilidade garantida.
+
+Para LAN sem internet, use os inicializadores locais e o endereço Wi-Fi do computador anfitrião descritos acima.
 
 ## Protocolo
 
