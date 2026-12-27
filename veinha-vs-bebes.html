@@ -27,11 +27,16 @@
 <div class="row" style="justify-content:center;margin-top:10px"><button id="downGear" class="gear">− MARCHA</button><strong id="gear">D</strong><button id="upGear" class="gear">+ MARCHA</button><button id="tilt" class="gear">Ativar inclinação</button></div>
 </div>
 </section>
+<p class="muted tiny" style="text-align:center">Carros: sprites de Pay 'n' Sprite · <a href="https://patricio449.itch.io/free-pixel-sport-car-asset-2" target="_blank" rel="noopener">Sport Car #2</a> e <a href="https://patricio449.itch.io/free-pixel-sport-car-1980s-1" target="_blank" rel="noopener">1980s #1</a> · uso gratuito em projetos, não redistribuir os pacotes isoladamente.</p>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id), ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"}]};
 let peer=null,host=false,conn=null,room="",driver="",manual=false,gear=1,gas=false,brake=false,steer=0,players={},raceOn=false,trackIndex=0,orientation=0,lastTick=0,raf=0;
+// Sprites externos: Pay 'n' Sprite, packs gratuitos para uso em jogos (itch.io).
+const carSprites=[new Image(),new Image()];
+carSprites[0].src="https://img.itch.zone/aW1nLzIwOTg0NTU3LmdpZg==/original/iZ01DS.gif";
+carSprites[1].src="https://img.itch.zone/aW1nLzIwOTY5NDE4LmdpZg==/original/dV%2FCyv.gif";
 const tracks=[{name:"Autódromo de Monza · fácil",points:[[.12,.55],[.2,.55],[.27,.5],[.38,.5],[.48,.53],[.62,.53],[.72,.49],[.84,.5],[.9,.55],[.88,.7],[.72,.72],[.6,.68],[.48,.7],[.34,.68],[.2,.72],[.12,.66]]},{name:"Red Bull Ring · Áustria fácil",points:[[.15,.7],[.2,.56],[.28,.43],[.4,.35],[.56,.32],[.7,.36],[.82,.46],[.86,.58],[.78,.7],[.63,.73],[.49,.65],[.36,.68],[.25,.76],[.15,.7]]}];
 const say=t=>$('msg').textContent=t;
 function show(id){['home','pick','race'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
@@ -61,7 +66,9 @@ function draw(){
    if(k%3===0){g.strokeStyle='#eee8cf';g.lineWidth=Math.max(1,z*3);g.setLineDash([10*z,9*z]);g.beginPath();g.moveTo(w/2+bend,yy);g.lineTo(w/2+b2,yy2);g.stroke();g.setLineDash([])}
   }
   const x=w/2+(p.lane||0)*w*.28,cy=y+h*.82,sc=Math.max(.7,h/280);
-  g.fillStyle='#111';g.fillRect(x-25*sc,cy+8*sc,50*sc,8*sc);g.fillStyle=p.driver==='veinha'?'#efa52b':'#e95cba';g.fillRect(x-20*sc,cy-18*sc,40*sc,30*sc);g.fillStyle='#d9efff';g.fillRect(x-13*sc,cy-14*sc,26*sc,9*sc);g.fillStyle='#181824';g.fillRect(x-25*sc,cy-10*sc,7*sc,14*sc);g.fillRect(x+18*sc,cy-10*sc,7*sc,14*sc);g.fillStyle='#fff2a8';g.fillRect(x-15*sc,cy+5*sc,7*sc,4*sc);g.fillRect(x+8*sc,cy+5*sc,7*sc,4*sc);
+  const sprite=carSprites[i%carSprites.length];
+  if(sprite.complete&&sprite.naturalWidth){g.imageSmoothingEnabled=false;g.drawImage(sprite,x-52*sc,cy-72*sc,104*sc,104*sc)}
+  else {g.fillStyle='#111';g.fillRect(x-25*sc,cy+8*sc,50*sc,8*sc);g.fillStyle=p.driver==='veinha'?'#efa52b':'#e95cba';g.fillRect(x-20*sc,cy-18*sc,40*sc,30*sc);g.fillStyle='#d9efff';g.fillRect(x-13*sc,cy-14*sc,26*sc,9*sc);g.fillStyle='#181824';g.fillRect(x-25*sc,cy-10*sc,7*sc,14*sc);g.fillRect(x+18*sc,cy-10*sc,7*sc,14*sc);g.fillStyle='#fff2a8';g.fillRect(x-15*sc,cy+5*sc,7*sc,4*sc);g.fillRect(x+8*sc,cy+5*sc,7*sc,4*sc);}
   g.fillStyle='white';g.font='bold 18px monospace';g.fillText((i+1)+'P  '+Math.round((p.speed||0)*220)+' KM/H',12,y+25);g.fillStyle='#f7d76a';g.font='bold 13px monospace';g.fillText('GEAR PURPLE / '+(p.driver||'PILOTO').toUpperCase(),12,y+44);
   if(i){g.strokeStyle='#f7d76a';g.lineWidth=4;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}g.restore();
  });
