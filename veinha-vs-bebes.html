@@ -32,7 +32,7 @@
 <script>
 (()=>{
 const $=id=>document.getElementById(id), ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"}]};
-let peer=null,host=false,conn=null,room="",driver="",manual=false,gear=1,gas=false,brake=false,steer=0,players={},raceOn=false,trackIndex=0,orientation=0,lastTick=0,raf=0;const qs=new URLSearchParams(location.search);const localName=(qs.get('name')||'Piloto').replace(/[<>\\u0000-\\u001f]/g,'').trim().slice(0,16)||'Piloto';const localNumber=Number(qs.get('number'))||0;
+let peer=null,host=false,conn=null,room="",driver="",manual=false,gear=1,gas=false,brake=false,steer=0,players={},raceOn=false,trackIndex=0,orientation=0,lastTick=0,raf=0;const qs=new URLSearchParams(location.search);const localName=(qs.get('name')||'Piloto').replace(/[<>]/g,'').trim().slice(0,16)||'Piloto';const localNumber=Number(qs.get('number'))||0;
 // Sprites externos: Pay 'n' Sprite, packs gratuitos para uso em jogos (itch.io).
 const carSprites=[new Image(),new Image()];
 carSprites[0].src="https://img.itch.zone/aW1nLzIwOTg0NTU3LmdpZg==/original/iZ01DS.gif";
