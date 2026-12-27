@@ -4,7 +4,7 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#100c16;color:#f5effa;font:16px system-ui,sans-serif;padding:22px}main{max-width:1200px;margin:auto}.flag{color:#edc275;font-weight:700;letter-spacing:.08em}.sub,footer{color:#c9b9d2}h1{margin:.45em 0}.row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;color:#e1d3e9}.screen{border:2px solid #8f6aad;border-radius:14px;overflow:hidden;background:#17111f}canvas{width:100%;height:auto;aspect-ratio:16/9;display:block}footer{font-size:13px;margin-top:14px}</style></head>
 <body><main><div class="flag">PRÉVIA VISUAL · NÃO É UMA PARTIDA ONLINE</div><h1>OPERATION PURPLE · Patrulha da Vila</h1><p class="sub">Cena 3D procedural de demonstração. Layout ilustrativo com quatro câmeras, uma para cada jogador do console.</p><div class="row"><span>CONSOLE · SPLIT-SCREEN</span><span>PLAYER 1 · PLAYER 2 · PLAYER 3 · PLAYER 4</span></div><div class="screen"><canvas id="quadCanvas" width="1280" height="720" aria-label="Quatro câmeras simuladas"></canvas></div><footer>Esta prévia usa jogadores locais de exemplo, sem sala, conexão ou gameplay online. Aparência e desempenho ainda precisam de validação em dispositivos reais.</footer></main>
 <script type="module">
-import './static/game3d.js';
+await import('./static/game3d.js');
 const players=[1,2,3,4].map((number)=>({number,name:`PLAYER ${number}`,connected:true,position:{x:48+(number%2)*4,y:47+Math.floor((number-1)/2)*6},view_yaw:0,input:{x:0,y:0,buttons:[]}}));
-window.addEventListener('purple3dready',()=>{window.Purple3D.initFor('console');window.Purple3D.update(players,1);},{once:true});
+window.Purple3D.initFor('console');window.Purple3D.update(players,1);
 </script></body></html>
