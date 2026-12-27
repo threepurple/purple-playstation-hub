@@ -8,9 +8,25 @@
 
 O projeto já tem uma base de protótipo: interface de console/controle, servidor FastAPI com salas e WebSockets, catálogo pequeno, controles de toque e uma cena procedural em Three.js.
 
-**Bloqueador de publicação:** GitHub Pages hospeda arquivos estáticos. Ele não executa o `server.py` (FastAPI), portanto as rotas `/api/*` e `/ws/*` não passam a existir só porque o repositório foi publicado no Pages. O backend precisa ser hospedado separadamente em um serviço que aceite HTTP e WebSockets, e o frontend precisa apontar para esse endereço.
+**Limitação do GitHub Pages:** ele hospeda arquivos estáticos e não executa o `server.py` (FastAPI), portanto as rotas `/api/*` e `/ws/*` não passam a existir só porque o repositório foi publicado no Pages. Isso não significa que seja necessário pagar por um servidor: para o uso pretendido dentro de casa, o backend pode rodar localmente em um computador da rede Wi-Fi.
 
 **Outro bloqueador:** o HTML usa caminhos absolutos como `/static/game3d.js`. Em um GitHub Pages de projeto, publicado em `https://threepurple.github.io/purple-playstation-hub/`, esse caminho aponta para `https://threepurple.github.io/static/game3d.js`, fora da pasta do projeto. O carregamento do módulo 3D precisa usar o caminho-base correto ou uma configuração de URL de assets.
+
+## Arquitetura de conexão: LAN local, sem servidor pago
+
+**O projeto não precisa de servidor pago nem de hospedagem na nuvem para partidas dentro da mesma casa.** O modo recomendado é LAN: um computador ligado à TV (ou outro computador da casa) executa o FastAPI como servidor local; TV/computador e celulares conectam-se ao mesmo roteador Wi-Fi.
+
+Nesse cenário:
+- O computador anfitrião executa o servidor e serve também a página do console/controle.
+- O servidor deve escutar na rede local, por exemplo com `--host 0.0.0.0`.
+- Nos outros aparelhos, abrir o endereço LAN do computador anfitrião, por exemplo `http://192.168.1.50:8000` (IP ilustrativo; usar o IP real).
+- O QR Code/link de convite deve usar esse endereço LAN acessível, nunca `localhost` para os celulares.
+- Não é necessário contratar VPS, domínio ou serviço cloud para jogar dentro da mesma rede Wi-Fi.
+- O computador anfitrião precisa permanecer ligado e o firewall deve permitir conexões na porta escolhida.
+
+**Importante sobre o GitHub Pages:** ele pode continuar servindo uma página pública de apresentação, mas não executa o FastAPI. Para a experiência LAN mais simples e confiável, servir frontend e backend juntos pelo FastAPI local, na mesma origem. Uma página HTTPS do GitHub Pages tentando chamar uma API HTTP privada da rede local pode ser bloqueada por regras de conteúdo misto ou acesso à rede privada dos navegadores; não assumir que o Pages público funcionará como frontend do servidor LAN sem configuração/testes adicionais.
+
+Hospedagem pública só é necessária se o objetivo mudar para conectar pessoas que estejam fora da casa ou em redes diferentes. Isso é opcional e não faz parte do requisito atual.
 
 ## O que o código já contém
 
@@ -42,7 +58,7 @@ O editor atual cobre cor, opacidade, formato, tamanho e movimentação do direci
 ## Próximas correções recomendadas
 
 1. Corrigir os caminhos dos assets para a subpasta do GitHub Pages.
-2. Hospedar o FastAPI em um backend público com HTTPS/WSS e definir uma URL de backend configurável no frontend.
+2. Preparar o modo LAN: executar FastAPI em um computador da casa, servir frontend e backend na mesma origem e gerar QR/link com o IP local do anfitrião. Não exigir servidor pago.
 3. Testar criação de sala, entrada de dois celulares, comandos simultâneos e desconexão em dispositivos reais.
 4. Só depois ampliar o editor de controle e a biblioteca.
 5. Desenvolver OPERATION PURPLE como protótipo jogável pequeno: movimento, colisões, uma área de teste e objetivos simples.
@@ -50,4 +66,4 @@ O editor atual cobre cor, opacidade, formato, tamanho e movimentação do direci
 
 ## Nota sobre as alterações desta revisão
 
-Nesta revisão, **a documentação foi atualizada** com este relatório e um link para ele no README. **Nenhum arquivo executável do jogo foi alterado**, para evitar mudanças arriscadas antes de corrigir os bloqueadores de publicação e validar o backend.
+Nesta revisão, **a documentação foi atualizada** para esclarecer que o modo principal é LAN local e não exige servidor pago. **Nenhum arquivo executável do jogo foi alterado**, para evitar mudanças arriscadas antes de validar o fluxo LAN.
