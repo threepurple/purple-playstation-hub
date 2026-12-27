@@ -212,6 +212,12 @@ async def index() -> HTMLResponse:
     return HTMLResponse((BASE_DIR / "index.html").read_text(encoding="utf-8"))
 
 
+@app.get("/showroom.html", response_class=HTMLResponse)
+async def showroom() -> HTMLResponse:
+    """Serve the local GLB inspection tool alongside the LAN game."""
+    return HTMLResponse((BASE_DIR / "showroom.html").read_text(encoding="utf-8"))
+
+
 @app.get("/health")
 async def health() -> dict[str, Any]:
     return {"ok": True, "rooms": len(manager.rooms), "stage": 4}
