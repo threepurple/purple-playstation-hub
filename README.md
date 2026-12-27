@@ -42,9 +42,9 @@ Abra `http://localhost:8000`. O anfitrião recebe código e QR com o endereço d
 ## Etapa 4: protótipo procedural 3D
 
 - Cena Three.js escrita para este projeto: vila modular de casas, ruas, árvores, caixas, postes e cerca; soldados low-poly originais no mesmo material/paleta, arma cenográfica própria e animação procedural de caminhada. Não usa assets licenciados de terceiros, nem personagens/armas/mapas de Medal of Honor.
-- `OPERATION PURPLE · Patrulha da Vila` abre 4 renderizações 3D em split-screen no console, sempre atribuídas a PLAYER 1–4; se algum deles estiver desconectado, o quadrante fica vazio; jogadores 5–8 não ocupam quadrantes. A câmera pessoal deles só é exibida no respectivo celular. Celulares P1–P4 ficam apenas com os controles.
+- `OPERATION PURPLE · Patrulha da Vila` mostra 4 câmeras 3D em split-screen no console, sempre atribuídas a PLAYER 1–4; se algum deles estiver desconectado, o quadrante fica vazio; jogadores 5–8 não ocupam quadrantes. O console usa um único contexto WebGL com viewport/scissor por quadrante, em vez de quatro renderizadores separados; dimensões de caixa repetidas compartilham geometrias. A câmera pessoal deles só é exibida no respectivo celular. Celulares P1–P4 ficam apenas com os controles.
 - O direcional virtual move relativo à orientação do personagem; uma área simples de arrastar “olhar” vira a câmera (sem segundo joystick). O giro é aplicado à câmera do celular e enviado ao servidor para alinhar o movimento e a direção.
-- Adaptação: renderização limitada a ~30 FPS e pixel ratio reduzido; geometria low-poly e sem sombras dinâmicas.
+- Adaptação: renderização limitada a ~30 FPS e pixel ratio reduzido; geometria low-poly e sem sombras dinâmicas. O split-screen agora compartilha um renderer no console; ainda precisa de medição em navegador/dispositivo físico.
 
 ## Limites explícitos
 
