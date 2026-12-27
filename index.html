@@ -8,7 +8,6 @@
 </head>
 <body><main>
 <header><div class="logo">✦</div><div><h1>Purple PlayStation Hub</h1><p>Etapas 1–4 · Hub e protótipo 3D</p></div></header>
-<nav style="margin:-12px 0 20px"><a href="./showroom.html" style="color:#d8b4fe;font-weight:800;text-decoration:none;border:1px solid #624971;border-radius:10px;padding:9px 12px;display:inline-block">✦ Abrir showroom de modelos 3D</a></nav>
 <section id="entry" class="card">
 <div class="tabs"><button id="tabConsole" class="tab active" type="button">Console · TV/computador</button><button id="tabController" class="tab" type="button">Controle · celular</button></div>
 <div id="consolePane" class="stack"><p class="subtle">Abra o console nesta tela para criar uma sala e iniciar o protótipo.</p><button id="createRoom" class="primary" type="button">Entrar como console</button></div>
@@ -53,7 +52,12 @@ function renderLibrary(){
  }
 }
 function snap(){return{type:"room_state",code:room.code,host_number:1,status:st.status,game_id:st.game_id,settings:st.settings,players:Object.values(players).sort((a,b)=>a.number-b.number),max_players:8}}
-function deliver(m){if(ws?.onmessage)ws.onmessage({data:JSON.stringify(m)})}
+function deliver(m){
+ if(!m)return;
+ if(m.type==="welcome"&&m.room){render(m.room);return}
+ if(m.type==="room_state"){render(m);return}
+ if(m.type==="error"){err(m.message||"Não foi possível completar a operação.");return}
+}
 function broadcast(){const m=snap();deliver(m);Object.values(conns).forEach(c=>{if(c.open)c.send(m)})}
 function proc(m,n){const p=players[n];if(!p)return;if(m.type==="input"){const x=Math.max(-1,Math.min(1,+m.x||0)),y=Math.max(-1,Math.min(1,+m.y||0)),yaw=Math.max(-1,Math.min(1,+m.yaw_delta||0));p.input={buttons:m.buttons||[],x,y,yaw_delta:yaw};if(st.status==="playing_3d")p.view_yaw=(p.view_yaw+yaw+Math.PI*2)%(Math.PI*2);if(["playing_3d","test_playing"].includes(st.status)){const ang=st.status==="playing_3d"?p.view_yaw:0,v=+(st.settings.move_speed||24);p.position.x=Math.max(2,Math.min(98,p.position.x+(x*Math.cos(ang)+y*Math.sin(ang))*v*.06));p.position.y=Math.max(3,Math.min(97,p.position.y+(y*Math.cos(ang)-x*Math.sin(ang))*v*.06));broadcast()}return}if(n!==1)return;if(m.type==="select_game"&&["operation-purple-3d","control-arena","veinha-vs-bebes"].includes(m.game_id)&&st.status==="lobby")st.game_id=m.game_id;if(m.type==="configure_game"&&st.game_id&&st.status==="lobby"){const v=+m.settings?.move_speed;if(v>=12&&v<=48)st.settings.move_speed=v}if(m.type==="start_test"&&st.game_id&&st.status==="lobby"){st.status=st.game_id==="operation-purple-3d"?"playing_3d":"test_playing";Object.values(players).forEach(p=>p.position={x:50+(p.number%4)*3,y:48+Math.floor((p.number-1)/2)*3})}if(m.type==="stop_test"){st.status="lobby";st.game_id=null}broadcast()}
 function send(m){if(!ws||ws.readyState!==WebSocket.OPEN)return;if(host)proc(m,1);else if(gc?.open)gc.send(m)}
