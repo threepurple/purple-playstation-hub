@@ -41,9 +41,9 @@ Abra `http://localhost:8000`. O anfitrião recebe código e QR com o endereço d
 
 ## Prévia visual e prints
 
-- [Página local de prévia do split-screen](docs/preview-console.html): instancia a cena procedural com dados locais de exemplo, sem servidor de jogo. É uma prévia demonstrativa, não uma captura de tela real nem prova do funcionamento WebGL no dispositivo.
-- [Print desktop do repositório](docs/screenshots/github-repo-desktop.png) e [print em viewport mobile do repositório](docs/screenshots/github-repo-mobile.png): capturas da página do projeto no GitHub, não do jogo em execução.
-- Uma captura real do app com WebGL ainda depende de navegador gráfico disponível. Não usar os prints do GitHub como prova visual do gameplay.
+- [Prévia pública do split-screen](https://threepurple.github.io/purple-playstation-hub/preview.html): instancia a cena procedural com dados locais de exemplo, sem servidor de jogo. É demonstração, não partida online.
+- [Print desktop do repositório](docs/screenshots/github-repo-desktop.png) e [print em viewport mobile do repositório](docs/screenshots/github-repo-mobile.png): capturas da página do GitHub, não do jogo.
+- O módulo Three.js e o código da cena respondem publicamente, mas o serviço de captura não renderizou o canvas WebGL. Ainda não há print real validado do gameplay; não tratar os prints do GitHub como prova visual.
 
 ## Etapa 4: protótipo procedural 3D
 
@@ -54,7 +54,7 @@ Abra `http://localhost:8000`. O anfitrião recebe código e QR com o endereço d
 
 ## Limites explícitos
 
-Não é ainda uma missão completa: sem colisões, NPCs, combate funcional, classes, objetivos, animações GLTF ou cutscenes. Construções e personagens são blocos low-poly procedurais, não modelos finais detalhados. Sem conta, banco, TLS ou hospedagem pública; estado das salas é volátil. Testado por integração/lógica no servidor, mas não em navegador WebGL nem celulares/TVs físicos. O smoke test não demonstra desempenho gráfico real; etapa 4 fica como protótipo de código até validar no navegador.
+Não é ainda uma missão completa: sem colisões, NPCs, combate funcional, classes, objetivos, animações GLTF ou cutscenes. Construções e personagens são blocos low-poly procedurais, não modelos finais detalhados. Sem banco de dados, TLS próprio ou backend persistente; estado das salas é volátil. Testado por lógica e HTTP, mas não por renderização WebGL interativa nem em celulares/TVs físicos. A Etapa 4 segue como protótipo de código até validação gráfica real.
 
 ## Testes
 
