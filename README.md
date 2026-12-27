@@ -63,3 +63,6 @@ python -m unittest discover -s tests -v
 ```
 
 Os testes automatizados verificam alocação, credencial do host, limite de 8, desconexão/eleição, QR, catálogo, seleção de jogo, validação de regras, estado de espectador 1–4 vs 5–8, input, movimento, validação do yaw e partida. Os testes não executam WebGL no navegador. O QR usa `PUBLIC_BASE_URL` quando definido; para instância local mostra origem local, e portanto só é utilizável por dispositivos que alcançam esse host.
+## Auditoria técnica
+
+A revisão técnica de 26/12/2026 foi registrada em [AUDITORIA_PROTON.md](AUDITORIA_PROTON.md). Ela descreve o estado atual do protótipo, os bloqueadores do GitHub Pages/backend e as próximas correções recomendadas. Nesta revisão, somente a documentação foi alterada; os arquivos executáveis não foram modificados.
