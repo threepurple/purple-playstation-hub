@@ -1,0 +1,60 @@
+# Plano de assets 3D — Purple PlayStation Hub
+
+> Estado: pesquisa inicial concluída; nenhum modelo foi importado para o jogo ainda.
+
+## Objetivo
+
+Adotar uma direção visual consistente para personagens, cenários, construções, veículos e objetos de ambiente, priorizando arquivos leves para Three.js/WebGL e licença clara.
+
+## Resultado da pesquisa
+
+### Candidato principal: Seahill Studio
+
+- Catálogo anunciado com mais de 1.000 assets gratuitos sob CC0.
+- Coleções com paleta compartilhada, atlas de textura e encaixe modular em grade de 1 metro.
+- Exportação GLB e FBX.
+- O autor declara otimização para mobile e WebGL.
+- As coleções têm linguagem visual coesa entre si.
+
+Fonte: https://seahill.studio/
+
+**Limitação importante:** a direção visual atual é fantasia estilizada. Não é um pacote histórico pronto para uma campanha ambientada na Segunda Guerra. Pode servir para protótipos ou para um jogo com identidade visual reinterpretada, mas não deve ser misturado sem critério com os modelos atuais.
+
+### Alternativa: Quaternius
+
+- Vários kits low-poly gratuitos com licença CC0 indicada nas páginas dos pacotes.
+- Há coleções de personagens, cidades, natureza, veículos e objetos.
+- Os formatos variam por pacote; alguns oferecem glTF, outros exigem conversão.
+- A consistência é boa dentro de cada kit, mas não se deve presumir que todos os kits tenham exatamente a mesma escala, materiais ou proporções.
+
+Fontes:
+- https://quaternius.com/
+- https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/3d/quaternius.md
+
+## Decisão provisória
+
+Não foi confirmado um único pacote gratuito que reúna tudo o que o projeto precisa e combine com o cenário histórico planejado. Portanto:
+
+1. Não importar uma mistura aleatória de modelos.
+2. Escolher uma única direção visual para o protótipo.
+3. Priorizar personagens, construções, veículos, mobiliário, vegetação, ferramentas cenográficas e objetos de missão não perigosos.
+4. Preferir GLB com materiais incorporados.
+5. Conferir a licença na página original de cada coleção antes de integrar.
+6. Manter os modelos em uma pasta própria, sem substituir os placeholders até a validação visual e técnica.
+
+## Pipeline de integração proposto
+
+1. Selecionar uma coleção-base e registrar a licença.
+2. Baixar apenas os assets necessários ao primeiro mapa.
+3. Conferir escala, origem/pivô, materiais, número de polígonos e tamanho dos arquivos.
+4. Testar carregamento GLB no Three.js.
+5. Criar uma cena de teste isolada.
+6. Só então substituir os placeholders no mapa principal.
+
+## Próxima entrega técnica
+
+Um pequeno showroom dentro do projeto para visualizar os GLBs lado a lado, verificar escala e materiais e decidir o conjunto antes de alterar a campanha.
+
+## Transparência do estado
+
+Esta atualização é documentação e planejamento. Nenhum modelo externo foi baixado, nenhum arquivo 3D foi adicionado e nenhum código executável do jogo foi alterado nesta etapa.
