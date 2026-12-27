@@ -4,37 +4,27 @@ Inclui salas da Etapa 1, controles mobile/layout da Etapa 2, biblioteca da Etapa
 
 ## Requisitos
 
-- Python 3.11+
-- `pip install -r requirements.txt` — inclui FastAPI e `qrcode[pil]`
-- Three.js r170 e GLTFLoader/BufferGeometryUtils r170, distribuídos localmente; licença MIT em `static/THREE-LICENSE.txt`.
-- Showroom de modelos: abra `showroom.html` no GitHub Pages ou `/showroom.html` no servidor LAN. Aceita GLB e GLTF autocontido (com recursos em data URI), mede dimensões/malhas/triângulos e compara vários modelos. Os arquivos são lidos no navegador e não enviados ao servidor.
-- Para jogar em casa: um computador na mesma rede Wi‑Fi da TV e dos celulares; não exige servidor pago. O GitHub Pages público é só estático e não mantém salas multiplayer.
-- Para amigos em redes diferentes seria preciso implantar um backend público; isso é opcional e não foi configurado.
+- Navegador atualizado na TV e nos celulares, com internet.
+- O site é publicado pelo GitHub Pages. As salas usam PeerJS para sinalização e WebRTC para conexão direta entre a TV anfitriã e os celulares.
+- Nenhum computador, Python, FastAPI ou serviço Render precisa ficar ligado.
+- PeerJS 1.5.4 é carregado pelo navegador; a conexão usa STUN/TURN para tentar atravessar diferentes redes. A disponibilidade depende das redes e dos serviços públicos de sinalização/relay.
 
-## Jogar em casa pela rede Wi‑Fi
+## Como jogar sem PC
 
-1. No computador ligado à TV, instale Python 3 e execute `start-lan.bat` (Windows) ou `sh start-lan.sh` (Linux/macOS). Eles instalam as dependências necessárias e iniciam o FastAPI; mantenha o terminal aberto.
-2. O terminal informa o endereço local do computador, por exemplo `http://192.168.1.50:8000`. Se o firewall perguntar, permita conexões na rede privada.
-3. Abra **esse mesmo endereço local** na TV/computador e em todos os celulares, todos no mesmo Wi‑Fi. Não use `localhost` nos celulares. No console, toque **Entrar como console**. Nos celulares, toque **Controle**; eles buscam a sala automaticamente.
-4. Se a busca não encontrar a sala, recarregue a página pelo endereço local. QR/link na tela do console são uma alternativa direta.
+1. Na TV, abra https://threepurple.github.io/purple-playstation-hub/ e toque em **Entrar como console**.
+2. A TV cria a sala e mostra um código de seis caracteres e um QR/link.
+3. Em cada celular, abra o mesmo site, escolha **Controle**, digite o código ou abra o QR.
+4. A TV permanece aberta como anfitriã durante a partida. Se ela fechar a página, a sala termina.
 
-O GitHub Pages serve a página pública e a prévia 3D, mas não executa `server.py`, `/api/*` ou `/ws/*`.
+As salas são hospedadas pela própria TV. O PeerJS faz a descoberta inicial e o WebRTC transporta os dados entre os navegadores. A conexão pode falhar em redes que bloqueiam WebRTC ou TURN; nesse caso, tente outra rede.
 
-## Hospedar para jogar pela internet
+## Protocolo multiplayer
 
-O arquivo `render.yaml` define um web service **Free** no Render para servir junto a página, API e WebSockets. Importe o repositório no Render como Blueprint e confirme o plano Free antes de criar. Depois do deploy, abra a URL `onrender.com` atribuída no navegador da TV: **Entrar como console** cria a sala e mostra QR; escanear com o celular abre direto o controle. O QR usa o mesmo domínio do serviço.
-
-Plano gratuito pode dormir após 15 minutos sem tráfego de entrada e levar cerca de um minuto para acordar; Render informa limite de 750 horas Free por workspace ao mês, e o estado das salas é volátil: reinício/desligamento encerra as partidas. Sem adicionar meio de pagamento, exceder limite de banda suspende o serviço em vez de cobrar, segundo a documentação do Render. É um modo de teste/hobby, não disponibilidade garantida.
-
-Para LAN sem internet, use os inicializadores locais e o endereço Wi-Fi do computador anfitrião descritos acima.
-
-## Protocolo
-
-- `GET /api/games` lista títulos disponíveis; `POST /api/rooms` cria sala e emite chave do host. `GET /api/rooms/active` retorna sala em jogo primeiro e, senão, sala lobby com vaga; celular acha o console sem redigitar código. O host reivindica PLAYER 1 ao conectar.
-- `WS /ws/{room_code}` recebe primeiro, em JSON: `{"type":"claim_host","name":"...","key":"host_key"}` para reivindicar o PLAYER 1 criado; os controles usam `{"type":"join","name":"..."}`.
-- O `host_key` volta apenas na resposta de criação e é enviado no primeiro quadro WebSocket (não na URL). O servidor atribui 1 ao anfitrião autenticado e números livres de 1 a 8 aos controles.
-- Mensagens WebSocket: `ping`, `input` (`buttons`, `x`, `y`, `yaw_delta`), `select_game`, `configure_game` (`move_speed`, `camera_mode`), `start_test`/`stop_test`. Só host seleciona/configura/inicia/para; servidor valida jogo e regras, limita posição e envia estado.
-- WebSocket tem timeout de 35s sem mensagem (o cliente manda ping a cada 10s); disconnect/timeout removem jogadores. Link de convite e QR continuam aceitando `?mode=controller&room=...` como entrada direta. Se o host sair, servidor promove automaticamente o jogador conectado com menor número; se sala esvaziar, ela é removida.
+- PeerJS cria um identificador pph-<código> para a TV anfitriã; os controles conectam a esse identificador.
+- A TV mantém o estado da sala e distribui snapshots aos controles. O código da sala é usado no link/QR.
+- Mensagens de controle incluem input, select_game, configure_game, start_test e stop_test.
+- Até oito jogadores são atribuídos pela TV. Fechar a página anfitriã encerra a sala.
+- O backend FastAPI permanece no repositório para desenvolvimento/testes antigos, mas não é necessário para o modo público PeerJS.
 
 ## O que está implementado
 
