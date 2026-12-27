@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia do Purple PlayStation Hub · Console</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100c16;color:#f5effa;font:16px system-ui,sans-serif;padding:24px}main{max-width:1240px;margin:auto}.flag{color:#e9bd70;font-weight:700;letter-spacing:.08em}.sub{color:#c9b9d2}.quad{border:2px solid #8f6aad;border-radius:14px;overflow:hidden;background:#17111f}canvas{width:100%;height:auto;aspect-ratio:16/9;display:block}h1{margin:.4em 0}.caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;color:#d9cce2}footer{font-size:13px;color:#ae9cba;margin-top:16px}
+</style>
+</head>
+<body><main>
+<div class="flag">PRÉVIA VISUAL · NÃO É UMA PARTIDA ONLINE</div><h1>OPERATION PURPLE · Patrulha da Vila</h1>
+<p class="sub">Cena 3D procedural do protótipo. Quatro câmeras simuladas no console para ilustrar o layout combinado.</p>
+<div class="caption"><span>CONSOLE · SPLIT-SCREEN</span><span>PLAYER 1 · PLAYER 2 · PLAYER 3 · PLAYER 4</span></div>
+<div class="quad"><canvas id="quadCanvas" width="1280" height="720" aria-label="Quatro câmeras de prévia"></canvas></div>
+<footer>Prévia demonstrativa com posições locais de exemplo — sem conexão, controle remoto ou gameplay online. O visual e o desempenho ainda precisam de validação em navegador e dispositivos reais.</footer>
+</main>
+<script type="module">
+await import('../static/game3d.js');
+const players=[1,2,3,4].map((number)=>({number,name:`PLAYER ${number}`,connected:true,position:{x:48+(number%2)*4,y:47+Math.floor((number-1)/2)*6},view_yaw:0,input:{x:0,y:0,buttons:[]}}));
+window.Purple3D.initFor('console');window.Purple3D.update(players,1);
+</script>
+</body></html>
