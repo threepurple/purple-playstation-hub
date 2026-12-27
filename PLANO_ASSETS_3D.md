@@ -63,4 +63,4 @@ Validar o showroom em navegador real e selecionar uma coleção-base antes de su
 
 ## Transparência do estado
 
-Esta atualização é documentação e planejamento. Nenhum modelo externo foi baixado, nenhum arquivo 3D foi adicionado e nenhum código executável do jogo foi alterado nesta etapa.
+O showroom e seus módulos locais foram adicionados ao repositório. Os módulos GLTFLoader e BufferGeometryUtils são código auxiliar oficial do Three.js r170, sob a licença MIT do projeto. Nenhum modelo externo de jogo foi baixado ou integrado à campanha; os placeholders do gameplay permanecem intactos. O showroom ainda precisa de validação em navegador real e teste com arquivos GLB representativos.
