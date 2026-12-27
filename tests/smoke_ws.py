@@ -100,6 +100,20 @@ class WebSocketSmokeTests(unittest.TestCase):
             self.assertEqual(op["mode"], "Console: P1–P4; celulares: P5–P8")
             self.assertEqual([n for n in range(1, 9) if n <= 4], [1, 2, 3, 4])
 
+    def test_stage_four_three_module_and_scene_are_served(self):
+        with TestClient(app) as client:
+            self.assertEqual(client.get("/health").status_code, 200)
+            game_module = client.get("/static/game3d.js")
+            three_module = client.get("/static/three.module.js")
+            self.assertEqual(game_module.status_code, 200)
+            self.assertIn(b"setScissorTest", game_module.content)
+            self.assertEqual(three_module.status_code, 200)
+            self.assertGreater(len(three_module.content), 1_000_000)
+            page = client.get("/")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(b"quadCanvas", page.content)
+            self.assertIn(b"phone3d", page.content)
+
     def test_eight_connections_and_ninth_rejected(self):
         with TestClient(app) as client:
             data = client.post("/api/rooms", json={"name": "Console"}).json()
