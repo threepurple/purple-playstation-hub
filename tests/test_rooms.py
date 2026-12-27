@@ -1,10 +1,13 @@
 import asyncio
 import unittest
 
-from server import MAX_PLAYERS, RoomManager
+from server import MAX_PLAYERS, RoomManager, controller_join_url
 
 
 class RoomManagerTests(unittest.IsolatedAsyncioTestCase):
+    def test_invite_url_supports_pages_project_base_path(self):
+        self.assertEqual(controller_join_url("https://example.test", "/purple-hub", "ABC234"), "https://example.test/purple-hub/?mode=controller&room=ABC234")
+        self.assertEqual(controller_join_url("http://192.168.1.8:8000/", "", "ABC234"), "http://192.168.1.8:8000/?mode=controller&room=ABC234")
     async def asyncSetUp(self):
         self.manager = RoomManager()
         self.room, self.host = await self.manager.create_room("Misael")
