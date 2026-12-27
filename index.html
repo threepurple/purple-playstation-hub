@@ -48,7 +48,7 @@ main{max-width:1600px;margin:auto;padding:28px 3.5% 34px;position:relative}.main
  <section class="page" id="page-store"><div class="eyebrow"><b>LOJA</b> • PURPLE STORE</div><h1 class="hero-title">PURPLE <span>STORE</span></h1><div class="subpanel"><h2>Loja em construção</h2><p class="intro">O catálogo de jogos e itens chegará aqui.</p></div></section>
  <section class="page" id="page-friends"><div class="eyebrow"><b>AMIGOS</b> • SALA ATUAL</div><h1 class="hero-title">SEU <span>GRUPO</span></h1><div class="subpanel"><div id="friendsList">Aguardando conexões...</div></div></section>
  <section class="page" id="page-settings"><div class="eyebrow"><b>CONFIGURAÇÕES</b> • SISTEMA</div><h1 class="hero-title">AJUSTE O <span>HUB</span></h1><div class="subpanel"><p>Modo de conexão: <b>Peer-to-peer (WebRTC)</b></p><p>Jogadores por sala: <b>4</b></p><p>Áudio: interface silenciosa</p><button id="newRoomBtn" class="primary">GERAR NOVA SALA</button></div></section>
- <section class="page" id="page-phone"><div class="phone-view subpanel"><div class="eyebrow"><b>CONTROLE CONECTADO</b></div><h1>PURPLE <span style="color:#b54dff">CONTROLLER</span></h1><div class="phone-code" id="phoneRoomCode">------</div><p class="phone-status" id="phoneStatus">Conectando à sala...</p><div class="phone-pad"><button class="pad empty"></button><button class="pad" data-key="UP">▲</button><button class="pad empty"></button><button class="pad" data-key="LEFT">◀</button><button class="pad" data-key="DOWN">▼</button><button class="pad" data-key="RIGHT">▶</button><button class="pad" data-key="SQUARE">□</button><button class="pad" data-key="CROSS">×</button><button class="pad" data-key="CIRCLE">○</button></div></div></section>
+ <section class="page" id="page-phone"><div class="phone-view subpanel"><div class="eyebrow"><b>CONTROLE CONECTADO</b></div><h1>PURPLE <span style="color:#b54dff">CONTROLLER</span></h1><div class="phone-code" id="phoneRoomCode">------</div><p class="phone-status" id="phoneStatus">Conectando à sala...</p><div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button class="game-tile" id="scanQrBtn" type="button">▣ &nbsp; ESCANEAR QR CODE</button><input id="manualRoomCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código da sala" aria-label="Código da sala" style="min-width:0;flex:1;background:#090611;color:white;border:1px solid #8050a8;border-radius:10px;padding:12px;font:700 18px Orbitron;letter-spacing:3px"><button id="joinManualBtn" type="button" style="border:1px solid #a65be8;background:#45166e;border-radius:10px;padding:10px 14px;font-weight:800">ENTRAR</button></div><div id="scannerPanel" class="game-tile" hidden style="margin:12px 0"><video id="qrVideo" playsinline muted style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;background:#050308"></video><p id="scannerStatus" class="phone-status">Aponte a câmera para o QR Code da TV.</p><button id="closeScannerBtn" type="button">FECHAR CÂMERA</button></div><div class="phone-pad"><button class="pad empty"></button><button class="pad" data-key="UP">▲</button><button class="pad empty"></button><button class="pad" data-key="LEFT">◀</button><button class="pad" data-key="DOWN">▼</button><button class="pad" data-key="RIGHT">▶</button><button class="pad" data-key="SQUARE">□</button><button class="pad" data-key="CROSS">×</button><button class="pad" data-key="CIRCLE">○</button></div></div></section>
 </main>
 <div class="toast" id="toast"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -79,20 +79,42 @@ function hostRoom(){
  peer.on('error',e=>{if(e.type==='unavailable-id'){toast('Código ocupado. Gere outra sala.',true)}else toast('Conexão: '+e.type,true);$('onlineText').textContent='Offline';$('startBtn').disabled=false;$('startBtn').textContent='TENTAR NOVAMENTE'});
 }
 function joinRoom(code){
+ room=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(room.length!==6){$('phoneRoomCode').textContent='------';$('phoneStatus').textContent='Escaneie o QR Code ou digite o código da sala.';return}
+ if(peer){try{peer.destroy()}catch{}peer=null;hostConn=null}
  if(!window.Peer){$('phoneStatus').textContent='PeerJS não carregou. Recarregue a página.';return}
- room=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('phoneRoomCode').textContent=room;
+ $('phoneRoomCode').textContent=room;
  if(room.length!==6){$('phoneStatus').textContent='Código de sala inválido.';return}
  peer=new Peer(undefined,{config:ICE});
  peer.on('open',()=>{hostConn=peer.connect('pph-'+room,{reliable:true});hostConn.on('open',()=>hostConn.send({type:'join'}));hostConn.on('data',m=>{if(m.type==='welcome'||m.type==='players'){players=m.players||[];playerId=m.number||playerId;$('phoneStatus').textContent='Conectado! Você é o PLAYER '+playerId+'.';}if(m.type==='error')$('phoneStatus').textContent=m.message});hostConn.on('close',()=>$('phoneStatus').textContent='A sala foi encerrada.')});
  peer.on('error',e=>{$('phoneStatus').textContent=e.type==='peer-unavailable'?'Sala não encontrada. Confira o código.':'Erro de conexão: '+e.type});
 }
+let cameraStream=null,scanFrame=0,scannerActive=false;
+function stopScanner(){scannerActive=false;if(scanFrame)cancelAnimationFrame(scanFrame);scanFrame=0;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}const v=$('qrVideo');if(v)v.srcObject=null;$('scannerPanel').hidden=true}
+function codeFromQR(raw){try{const u=new URL(raw);return u.searchParams.get('room')||''}catch{return String(raw).trim().match(/[A-Z0-9]{6}/i)?.[0]||''}}
+async function startScanner(){
+ if(!navigator.mediaDevices?.getUserMedia){$('phoneStatus').textContent='Este navegador não liberou acesso à câmera. Digite o código manualmente.';return}
+ if(!('BarcodeDetector'in window)){$('phoneStatus').textContent='Leitor QR não disponível neste navegador. Digite o código manualmente.';return}
+ try{
+  const detector=new BarcodeDetector({formats:['qr_code']});
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  const video=$('qrVideo');video.srcObject=cameraStream;await video.play();$('scannerPanel').hidden=false;scannerActive=true;$('scannerStatus').textContent='Câmera ativa. Aponte para o QR Code da sala.';
+  const scan=async()=>{if(!scannerActive)return;try{const hits=await detector.detect(video);if(hits.length){const code=codeFromQR(hits[0].rawValue);if(code){stopScanner();$('manualRoomCode').value=code;joinRoom(code);return}}}catch(e){$('scannerStatus').textContent='Não foi possível ler o QR. Tente aproximar a câmera.'}if(scannerActive)scanFrame=requestAnimationFrame(scan)};
+  scanFrame=requestAnimationFrame(scan);
+ }catch(e){stopScanner();$('phoneStatus').textContent=e.name==='NotAllowedError'?'Permita o uso da câmera para escanear.':'Não foi possível abrir a câmera. Digite o código manualmente.'}
+}
+$('scanQrBtn').addEventListener('click',startScanner);
+$('closeScannerBtn').addEventListener('click',stopScanner);
+$('joinManualBtn').addEventListener('click',()=>joinRoom($('manualRoomCode').value));
+$('manualRoomCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('manualRoomCode').value)});
+window.addEventListener('pagehide',stopScanner);
 function sendInput(){sendHost({type:'input',player:playerId,buttons:[...pressing]});if(!hostConn?.open)return;hostConn.send({type:'input',player:playerId,buttons:[...pressing]})}
 document.querySelectorAll('[data-key]').forEach(b=>{const key=b.dataset.key;const down=e=>{e.preventDefault();pressing.add(key);b.classList.add('down');sendInput()};const up=e=>{e.preventDefault();pressing.delete(key);b.classList.remove('down');sendInput()};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)});
 $('startBtn').addEventListener('click',()=>{if(!host){hostRoom();return}started=true;broadcast({type:'started',game:selectedGame});setPage('library');toast('Partida iniciada. Jogo selecionado: '+selectedGame)});
 $('cancelBtn').addEventListener('click',()=>{if(host){if(peer)peer.destroy();peer=null;host=false;connections.clear();players=[];renderPlayers();$('onlineText').textContent='Sala encerrada';$('roomCode').textContent='------';$('qrImage').removeAttribute('src');$('startBtn').disabled=false;$('startBtn').textContent='▶  CRIAR NOVA SALA';toast('Sala encerrada.')}else{if(peer)peer.destroy();location.href='./'}});
 $('newRoomBtn').addEventListener('click',()=>hostRoom());
 document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>{selectedGame=b.dataset.game;$('selectedGame').textContent='Selecionado: '+selectedGame;toast('Jogo selecionado: '+selectedGame)}));
-if(isPhone){$('topbar').style.display='none';document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('page-phone').classList.add('active');joinRoom(params.get('room')||'')}else{hostRoom()}
+if(isPhone){$('topbar').style.display='none';document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('page-phone').classList.add('active');if(params.get('room'))joinRoom(params.get('room'));else{$('phoneRoomCode').textContent='------';$('phoneStatus').textContent='Escaneie o QR Code da TV ou digite o código da sala.'}}else{hostRoom()}
 })();
 </script>
 </body>
