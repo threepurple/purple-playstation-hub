@@ -63,9 +63,12 @@ function renderList(){
 function removeEntry(index){const [e]=entries.splice(index,1);scene.remove(e.group);disposeObject(e.group);renderList();arrange();say('Modelo removido.')}
 function arrange(){
  const spacing=5.5;
+ const rowCount=Math.ceil(entries.length/4);
  entries.forEach((e,i)=>{
   const col=i%4,row=Math.floor(i/4);
-  e.group.position.set((col-1.5)*spacing,0,(row-Math.floor((entries.length-1)/8))*spacing);
+  const itemsInRow=Math.min(4,entries.length-row*4);
+  const colCenter=(itemsInRow-1)/2;
+  e.group.position.set((col-colCenter)*spacing,0,(row-(rowCount-1)/2)*spacing);
   e.pedestal.position.set(e.group.position.x,0,e.group.position.z);
  });
 }
@@ -104,9 +107,14 @@ function loadFile(file){
  if(isGlb)reader.readAsArrayBuffer(file);else reader.readAsArrayBuffer(file);
 }
 function addFiles(list){
- const files=[...list].filter(f=>/\.gl(b|tf)$/i.test(f.name));
- if(!files.length){say('Nenhum arquivo GLB/GLTF reconhecido.','warn');return;}
+ const candidates=[...list].filter(f=>/\\.gl(b|tf)$/i.test(f.name));
+ if(!candidates.length){say('Nenhum arquivo GLB/GLTF reconhecido.','warn');return;}
+ const slots=Math.max(0,12-entries.length);
+ const files=candidates.slice(0,slots).filter(f=>f.size<=30*1024*1024);
+ const skipped=candidates.length-files.length;
+ if(!files.length){say(entries.length>=12?'Limite de 12 modelos atingido. Remova um antes de adicionar outro.':'Arquivos acima de 30 MB ou nenhum espaço disponível.','warn');return;}
  files.forEach(loadFile);
+ if(skipped)say(files.length+' arquivo(s) na fila. '+skipped+' ignorado(s): limite de 12 modelos ou 30 MB por arquivo.','warn');
 }
 filesEl.addEventListener('change',e=>{addFiles(e.target.files);filesEl.value=''});
 dropEl.addEventListener('dragover',e=>{e.preventDefault();dropEl.classList.add('over')});
