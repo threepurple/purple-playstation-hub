@@ -228,6 +228,24 @@ async def create_room(request: CreateRoomRequest) -> dict[str, Any]:
     return {"code": room.code, "host_number": 1, "host_key": room.host_key, "room": room.snapshot()}
 
 
+@app.get("/api/rooms/active")
+async def latest_active_room() -> dict[str, Any]:
+    """Return the most recently created room with a live connected player for one-tap joining."""
+    async with manager.lock:
+        rooms = list(manager.rooms.values())
+    for room in reversed(rooms):
+        async with room.lock:
+            connected = any(player.websocket is not None for player in room.players.values())
+            if connected and room.status in {"test_playing", "playing_3d", "playing", "paused"} and len(room.players) < MAX_PLAYERS:
+                return {"code": room.code, "status": room.status, "players": len(room.players)}
+    for room in reversed(rooms):
+        async with room.lock:
+            connected = any(player.websocket is not None for player in room.players.values())
+            if connected and room.status == "lobby" and len(room.players) < MAX_PLAYERS:
+                return {"code": room.code, "status": room.status, "players": len(room.players)}
+    raise HTTPException(status_code=404, detail="Nenhuma sala aberta agora")
+
+
 @app.get("/api/rooms/{code}")
 async def room_info(code: str) -> dict[str, Any]:
     room = await manager.get_room(code)
@@ -340,8 +358,8 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                             player.view_yaw = (player.view_yaw + safe_yaw) % (math.pi * 2)
                         speed = float(room.settings.get("move_speed", 24))
                         angle = player.view_yaw if room.status == "playing_3d" else 0.0
-                        dx = sx * math.cos(angle) - sy * math.sin(angle)
-                        dy = sy * math.cos(angle) + sx * math.sin(angle)
+                        dx = sx * math.cos(angle) + sy * math.sin(angle)
+                        dy = sy * math.cos(angle) - sx * math.sin(angle)
                         player.position["x"] = max(2.0, min(98.0, player.position["x"] + dx * speed * dt))
                         player.position["y"] = max(3.0, min(97.0, player.position["y"] + dy * speed * dt))
                     state = room.snapshot()
