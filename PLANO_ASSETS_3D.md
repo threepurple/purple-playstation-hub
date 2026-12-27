@@ -51,9 +51,15 @@ Não foi confirmado um único pacote gratuito que reúna tudo o que o projeto pr
 5. Criar uma cena de teste isolada.
 6. Só então substituir os placeholders no mapa principal.
 
+## Showroom entregue
+
+Foi adicionado `showroom.html` com `static/showroom.js`, baseado em Three.js r170 e no GLTFLoader oficial da mesma versão. Permite carregar vários GLB e GLTF autocontidos no próprio navegador, comparar dimensões, meshes, triângulos, vértices e quantidade de clipes de animação. Os arquivos não são enviados ao servidor. A ferramenta também está acessível no servidor LAN em `/showroom.html`.
+
+Limite conhecido: GLTF que referencia texturas ou buffers em arquivos externos não é resolvido pelo seletor atual; usar GLB com recursos incorporados.
+
 ## Próxima entrega técnica
 
-Um pequeno showroom dentro do projeto para visualizar os GLBs lado a lado, verificar escala e materiais e decidir o conjunto antes de alterar a campanha.
+Validar o showroom em navegador real e selecionar uma coleção-base antes de substituir qualquer placeholder da campanha.
 
 ## Transparência do estado
 
