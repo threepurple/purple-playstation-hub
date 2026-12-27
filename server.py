@@ -15,7 +15,8 @@ from typing import Any
 
 import qrcode
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).parent
@@ -23,6 +24,17 @@ ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 MAX_PLAYERS = 8
 HEARTBEAT_TIMEOUT = 35
 GAMES = {
+    "operation-purple-3d": {
+        "id": "operation-purple-3d",
+        "title": "OPERATION PURPLE · Patrulha da Vila",
+        "description": "Protótipo local 3D procedural. Câmeras P1–P4 no console e visão de P5–P8 no próprio celular.",
+        "players_min": 1,
+        "players_max": 8,
+        "genre": "Ação cooperativa · protótipo 3D",
+        "mode": "Console: P1–P4; celulares: P5–P8",
+        "available": True,
+        "build": "stage-4-procedural-3d-prototype",
+    },
     "control-arena": {
         "id": "control-arena",
         "title": "Purple Control Arena",
@@ -45,6 +57,7 @@ class Player:
     connected_at: float = field(default_factory=time.time)
     websocket: WebSocket | None = field(default=None, repr=False, compare=False)
     input_state: dict[str, Any] = field(default_factory=dict)
+    view_yaw: float = 0.0
     position: dict[str, float] = field(default_factory=lambda: {"x": 50.0, "y": 50.0})
 
     def public(self) -> dict[str, Any]:
@@ -54,6 +67,9 @@ class Player:
             "role": self.role,
             "connected": self.websocket is not None,
             "position": self.position,
+            "view_yaw": self.view_yaw,
+            "input": self.input_state,
+            "view_target": "console" if self.number <= 4 else "phone",
         }
 
 
@@ -151,7 +167,7 @@ class RoomManager:
                         del self.rooms[room.code]
                 return
             if room.host_number == number:
-                if room.status in {"playing", "test_playing"}:
+                if room.status in {"playing", "test_playing", "playing_3d"}:
                     room.status = "paused"
                 room.host_number = min(room.players)
                 for p in room.players.values():
@@ -187,7 +203,8 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Purple PlayStation Hub", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Purple PlayStation Hub", version="0.4.0", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -197,7 +214,7 @@ async def index() -> HTMLResponse:
 
 @app.get("/health")
 async def health() -> dict[str, Any]:
-    return {"ok": True, "rooms": len(manager.rooms), "stage": 3}
+    return {"ok": True, "rooms": len(manager.rooms), "stage": 4}
 
 
 @app.get("/api/games")
@@ -301,10 +318,11 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                 try:
                     x = float(message.get("x", 0))
                     y = float(message.get("y", 0))
+                    yaw_delta = float(message.get("yaw_delta", 0))
                 except (TypeError, ValueError):
                     await websocket.send_json({"type": "error", "code": "INVALID_INPUT"})
                     continue
-                if not math.isfinite(x) or not math.isfinite(y):
+                if not math.isfinite(x) or not math.isfinite(y) or not math.isfinite(yaw_delta):
                     await websocket.send_json({"type": "error", "code": "INVALID_INPUT"})
                     continue
                 now = time.monotonic()
@@ -315,13 +333,19 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                     sx, sy = max(-1.0, min(1.0, x)), max(-1.0, min(1.0, y))
                     valid_buttons = {"A", "B", "X", "Y", "L1", "R1", "UP", "DOWN", "LEFT", "RIGHT", "START", "SELECT"}
                     safe_buttons = [str(b) for b in buttons if str(b) in valid_buttons]
-                    player.input_state = {"buttons": safe_buttons, "x": sx, "y": sy}
-                    if room.status == "test_playing":
+                    safe_yaw = max(-1.0, min(1.0, yaw_delta))
+                    player.input_state = {"buttons": safe_buttons, "x": sx, "y": sy, "yaw_delta": safe_yaw}
+                    if room.status in {"test_playing", "playing_3d"}:
+                        if room.status == "playing_3d":
+                            player.view_yaw = (player.view_yaw + safe_yaw) % (math.pi * 2)
                         speed = float(room.settings.get("move_speed", 24))
-                        player.position["x"] = max(2.0, min(98.0, player.position["x"] + sx * speed * dt))
-                        player.position["y"] = max(3.0, min(97.0, player.position["y"] + sy * speed * dt))
+                        angle = player.view_yaw if room.status == "playing_3d" else 0.0
+                        dx = sx * math.cos(angle) + sy * math.sin(angle)
+                        dy = sy * math.cos(angle) - sx * math.sin(angle)
+                        player.position["x"] = max(2.0, min(98.0, player.position["x"] + dx * speed * dt))
+                        player.position["y"] = max(3.0, min(97.0, player.position["y"] + dy * speed * dt))
                     state = room.snapshot()
-                    active = room.status == "test_playing"
+                    active = room.status in {"test_playing", "playing_3d"}
                 if active:
                     await manager.broadcast(room, {"type": "movement_state", "room": state})
                 await manager.broadcast(room, {"type": "player_input", "player_number": player.number, **player.input_state})
@@ -362,6 +386,15 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                     if room.status != "lobby" or room.game_id is None:
                         await websocket.send_json({"type": "SELECT_GAME_FIRST"})
                         continue
+                    allowed_keys = {"move_speed", "camera_mode"}
+                    if set(data) - allowed_keys:
+                        await websocket.send_json({"type": "error", "code": "INVALID_SETTINGS"})
+                        continue
+                    if "camera_mode" in data:
+                        if data["camera_mode"] not in {"third_person", "first_person"}:
+                            await websocket.send_json({"type": "error", "code": "INVALID_SETTINGS"})
+                            continue
+                        room.settings["camera_mode"] = data["camera_mode"]
                     if "move_speed" in data:
                         try:
                             speed = int(data["move_speed"])
@@ -388,7 +421,15 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                     if connected < game["players_min"]:
                         await websocket.send_json({"type": "error", "code": "NOT_ENOUGH_PLAYERS", "required": game["players_min"], "connected": connected})
                         continue
-                    room.status = "test_playing"
+                    if room.game_id == "operation-purple-3d":
+                        room.settings["viewers"] = {str(n): ("console" if n <= 4 else "phone") for n in range(1, 9)}
+                    room.status = "playing_3d" if room.game_id == "operation-purple-3d" else "test_playing"
+                    for p in room.players.values():
+                        if p.number <= 4:
+                            p.position = {"x": 50.0 + ((p.number - 1) % 2) * 4, "y": 48.0 + ((p.number - 1) // 2) * 4}
+                        else:
+                            p.position = {"x": 70.0 + ((p.number - 5) % 2) * 4, "y": 48.0 + ((p.number - 5) // 2) * 4}
+                        p.view_yaw = 0.0
                 await manager.publish_state(room)
             elif kind == "stop_test":
                 async with room.lock:
@@ -396,6 +437,11 @@ async def websocket_room(websocket: WebSocket, code: str) -> None:
                         await websocket.send_json({"type": "error", "code": "HOST_ONLY"})
                         continue
                     room.status = "lobby"
+                    room.game_id = None
+                    room.settings.pop("viewers", None)
+                    for p in room.players.values():
+                        p.position = {"x": 50.0 + ((p.number - 1) % 4) * 2, "y": 50.0 + ((p.number - 1) // 4) * 2}
+                        p.view_yaw = 0.0
                 await manager.publish_state(room)
             else:
                 await websocket.send_json({"type": "error", "code": "UNKNOWN_MESSAGE"})
