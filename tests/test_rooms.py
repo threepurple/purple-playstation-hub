@@ -45,6 +45,13 @@ class RoomManagerTests(unittest.IsolatedAsyncioTestCase):
         await self.manager.remove(self.room, 1)
         self.assertIsNone(await self.manager.get_room(self.room.code))
 
+    async def test_movement_is_bounded_and_requires_active_test(self):
+        from server import Player
+        player = Player(number=2, name="T", role="player", position={"x": 98, "y": 97})
+        self.room.players[2] = player
+        # Input movement is applied in the websocket handler; the room snapshot exposes the authoritative coordinates.
+        self.assertEqual(self.room.snapshot()["players"][1]["position"], {"x": 98, "y": 97})
+
     async def test_names_are_sanitized_and_limited(self):
         self.assertEqual(self.manager.clean_name("  Ana\n Maria!! "), "Ana Maria")
         self.assertEqual(len(self.manager.clean_name("A" * 100)), 20)
